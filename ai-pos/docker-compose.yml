@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: aipos
+      POSTGRES_PASSWORD: aipos
+      POSTGRES_DB: aipos
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aipos -d aipos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"
+      - "4317:4317"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  api:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://aipos:aipos@postgres:5432/aipos
+      AIPOS_CHECKPOINT_URL: postgresql://aipos:aipos@postgres:5432/aipos
+      AIPOS_API_KEY: dev-local-key
+      AIPOS_ENV: dev
+      AIPOS_FAKE_LLM: "1"
+      AIPOS_RUN_INLINE: "0"
+      AIPOS_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
+      AIPOS_TRACE_FILE: /tmp/aipos-traces.jsonl
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  worker:
+    build: .
+    command: ["python", "-m", "worker.main"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://aipos:aipos@postgres:5432/aipos
+      AIPOS_CHECKPOINT_URL: postgresql://aipos:aipos@postgres:5432/aipos
+      AIPOS_API_KEY: dev-local-key
+      AIPOS_ENV: dev
+      AIPOS_FAKE_LLM: "1"
+      AIPOS_RUN_INLINE: "0"
+      AIPOS_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
+      AIPOS_TRACE_FILE: /tmp/aipos-traces.jsonl
+      AIPOS_WORKER_HEALTH_PORT: "8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s

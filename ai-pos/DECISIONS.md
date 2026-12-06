@@ -1,0 +1,49 @@
+# Decisions
+
+These are the places this implementation extends or interprets the spec instead of silently picking a third design.
+
+## Home of the code
+
+ARCHITECTURE.md §1.1 recommends a new repository and says not to implement inside shapex-studio. The operator overrode that and asked for a self-contained `ai-pos/` tree in this repo. Nothing under `backend/`, `frontend/`, or `studio-demo/` was refactored. The ShapeX adapter (`src/aipos/integrations/shapex.py`) accepts a plain dict of public idea scores and does not import shapex-studio.
+
+## `context` on the handoff envelope
+
+ARCHITECTURE.md §8.1 lists the required handoff fields and does not name `context`. §17's acceptance test rejects a handoff whose `context` is missing or null (the silent-null failure mode). Both are enforced: every §8.1 field is required, and `context` must be a non-empty object. `{}` is rejected as well, because the same failure mode was coercion into an empty object. This extends §8.1; it does not drop a non-negotiable.
+
+## Budget rejection is HTTP 409
+
+The build prompt allows 409 or 402. Overspend returns **409** with `code: BUDGET_EXCEEDED`.
+
+## Phoenix when the image cannot be pulled
+
+This environment has no Docker daemon, so the Phoenix image could not be pulled or run. That is the spec's allowed substitute case. Traces are still exported:
+
+- an in-memory exporter (what the acceptance test asserts),
+- a JSONL file exporter (`AIPOS_TRACE_FILE`),
+- a best-effort OTLP HTTP exporter when `AIPOS_OTLP_ENDPOINT` is set.
+
+A failed OTLP send does not drop the file or memory export. `docker-compose.yml` still defines `phoenix` for machines that have Docker. GenAI semantic-convention names are treated as Development status.
+
+## Pull request
+
+BUILD_PROMPT.md §10 says not to push, so an agent would not create a remote on its own. The operator explicitly asked for a branch named `ai-pos` and a pull request against the default branch. The branch and PR exist for that reason.
+
+## Money and the work-item hold
+
+USD, hours, and token counts are `Decimal` / integers in Python and `NUMERIC` in Postgres. Model calls draw their USD from the work item's existing reservation (`consumed_amount`) instead of opening a second hold, so an estimate that equals the venture cap can still pay for the fake model. The account-level hold stays until the completion ack, which commits the consumed amount and releases the rest. Until that ack, a new work item cannot treat the hold as free capacity.
+
+Replan of an acknowledged item is also rejected (`ALREADY_DONE`). Acknowledgement means the work is done, not that it becomes not-started again. The pre-ack failure is `ACK_REQUIRED`.
+
+The race test locks the venture **account** cap with `SELECT … FOR UPDATE`. Stage and bucket caps are applied by the feasible-set computer at enqueue and weekly-plan time, which is a tighter ceiling than the raw account for an `idea` in `experiment`.
+
+## Research node
+
+The read-only research node returns ledger claim ids through `ledger.read`. It does not call an LLM and it cannot register spend or send tools. A scripted research model remains available for a later hook; v1 does not invent metrics.
+
+## Dev-only invalid handoff seam
+
+`force_invalid_handoff` on a work item nulls `context` before sender-side validation. It is ignored when `AIPOS_ENV=prod`.
+
+## Model routing
+
+`model_allowlist` is ordered smallest-first. `select_model` returns index 0. Escalation is a days 61–90 hook (`src/aipos/routing/models.py`).

@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "method": {
+      "minLength": 1,
+      "title": "Method",
+      "type": "string"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Confidence"
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Claim Id"
+    },
+    "statement": {
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "stakes": {
+      "default": "normal",
+      "title": "Stakes",
+      "type": "string"
+    },
+    "human_attestation": {
+      "default": false,
+      "title": "Human Attestation",
+      "type": "boolean"
+    },
+    "independent_source_count": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Independent Source Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "fetched_at",
+    "method",
+    "confidence",
+    "statement"
+  ],
+  "title": "ClaimIn",
+  "type": "object"
+}

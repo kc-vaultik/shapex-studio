@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "BudgetCaps": {
+      "additionalProperties": false,
+      "description": "Operator-set caps. Every kind is required so a missing cap cannot become zero.",
+      "properties": {
+        "usd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Usd"
+        },
+        "cash_cents": {
+          "minimum": 0,
+          "title": "Cash Cents",
+          "type": "integer"
+        },
+        "operator_hours": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Operator Hours"
+        },
+        "tokens": {
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "usd",
+        "cash_cents",
+        "operator_hours",
+        "tokens"
+      ],
+      "title": "BudgetCaps",
+      "type": "object"
+    },
+    "VentureType": {
+      "enum": [
+        "consulting",
+        "saas",
+        "education",
+        "marketplace",
+        "property",
+        "trading_experiment",
+        "research",
+        "internal_tool",
+        "other"
+      ],
+      "title": "VentureType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "venture_type": {
+      "$ref": "#/$defs/VentureType"
+    },
+    "bucket": {
+      "minLength": 1,
+      "title": "Bucket",
+      "type": "string"
+    },
+    "thesis": {
+      "minLength": 1,
+      "title": "Thesis",
+      "type": "string"
+    },
+    "budgets": {
+      "$ref": "#/$defs/BudgetCaps"
+    }
+  },
+  "required": [
+    "name",
+    "venture_type",
+    "bucket",
+    "thesis",
+    "budgets"
+  ],
+  "title": "VentureCreate",
+  "type": "object"
+}

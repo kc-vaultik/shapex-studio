@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "KillCriterionStatus": {
+      "enum": [
+        "active",
+        "waived"
+      ],
+      "title": "KillCriterionStatus",
+      "type": "string"
+    },
+    "Measurement": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "ledger_selector": {
+          "minLength": 1,
+          "title": "Ledger Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "ledger_selector"
+      ],
+      "title": "Measurement",
+      "type": "object"
+    },
+    "OwnerRole": {
+      "description": "Measurement owners. The builder is intentionally absent.",
+      "enum": [
+        "verifier",
+        "data_layer",
+        "operator"
+      ],
+      "title": "OwnerRole",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "threshold": {
+      "minLength": 1,
+      "title": "Threshold",
+      "type": "string"
+    },
+    "measurement": {
+      "$ref": "#/$defs/Measurement"
+    },
+    "deadline": {
+      "format": "date-time",
+      "title": "Deadline",
+      "type": "string"
+    },
+    "owner_role": {
+      "$ref": "#/$defs/OwnerRole"
+    },
+    "status": {
+      "$ref": "#/$defs/KillCriterionStatus",
+      "default": "active"
+    }
+  },
+  "required": [
+    "threshold",
+    "measurement",
+    "deadline",
+    "owner_role"
+  ],
+  "title": "KillCriterionIn",
+  "type": "object"
+}
