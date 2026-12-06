@@ -83,6 +83,10 @@ AGENTS: dict[str, AgentSpec] = {
                 "scale_venture",
                 "kill_venture",
                 "raise_budget",
+                "record_directive",
+                "set_priority",
+                "set_goal",
+                "set_unit_status",
             }
         ),
         models=MODEL_ALLOWLIST,

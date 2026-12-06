@@ -20,6 +20,8 @@ class Settings:
     run_inline: bool
     approval_timeout_s: int
     operator_name: str
+    seed_demo: bool
+    phoenix_ui: str
 
     @property
     def is_prod(self) -> bool:
@@ -49,4 +51,6 @@ def load_settings() -> Settings:
         run_inline=_flag("AIPOS_RUN_INLINE", "1"),
         approval_timeout_s=int(os.getenv("AIPOS_APPROVAL_TIMEOUT_S", "86400")),
         operator_name=os.getenv("AIPOS_OPERATOR_NAME", "operator"),
+        seed_demo=_flag("AIPOS_SEED_DEMO", "0"),
+        phoenix_ui=os.getenv("AIPOS_PHOENIX_UI", "http://127.0.0.1:6006"),
     )

@@ -28,7 +28,17 @@ SECRET_PATTERNS = (
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),
 )
-SKIP_DIRS = {".venv", "__pycache__", ".pytest_cache", "var", ".ruff_cache"}
+SKIP_DIRS = {
+    ".venv",
+    "__pycache__",
+    ".pytest_cache",
+    "var",
+    ".ruff_cache",
+    "node_modules",
+    ".next",
+    "playwright-report",
+    "test-results",
+}
 
 
 async def _venture(client: AsyncClient, *, usd: str = "20", bucket: str = "experiment") -> str:

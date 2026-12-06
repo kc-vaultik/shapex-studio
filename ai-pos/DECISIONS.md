@@ -44,6 +44,14 @@ The read-only research node returns ledger claim ids through `ledger.read`. It d
 
 `force_invalid_handoff` on a work item nulls `context` before sender-side validation. It is ignored when `AIPOS_ENV=prod`.
 
+## Operator console
+
+The board, unit page, approval queue, and ops view were pulled forward from the Days 31–60 console milestone because the operator asked for them on this branch. The console is a Next.js app in `apps/web`. It does not hold a second authorization path: a submitted key is compared with `AIPOS_API_KEY`, and a matching session is an httpOnly cookie. Server-side fetches send that same key to FastAPI.
+
+Directives, goals, priority, and pause/resume are allow-listed tools (`record_directive`, `set_goal`, `set_priority`, `set_unit_status`). They still pass the gateway. Scale, kill, and budget-cap changes are work items whose tools are gated, so the stage and the cap move only after `interrupt()` resumes with approve. The tool effect runs inside the gateway transaction.
+
+`AIPOS_SEED_DEMO=1` loads four sample ventures and one real pending send. Pytest forces the flag off so the acceptance database stays empty of that fixture.
+
 ## Model routing
 
 `model_allowlist` is ordered smallest-first. `select_model` returns index 0. Escalation is a days 61–90 hook (`src/aipos/routing/models.py`).

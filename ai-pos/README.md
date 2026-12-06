@@ -2,7 +2,7 @@
 
 AI-POS is the control plane for **one operator** running a portfolio of AI-native micro-ventures (consulting, SaaS, trading experiments, education, and the rest). Agents do the work. The workflow owns routing, budgets, and approvals.
 
-This tree is Days 1–30: ledger, handoff contracts, a deterministic LangGraph control plane with Postgres checkpointing, a code-enforced policy gateway, and OpenTelemetry traces. It is not a brokerage and it does not send email or spend real money.
+This tree is the Days 1–30 control plane — ledger, handoff contracts, a deterministic LangGraph workflow with Postgres checkpointing, a code-enforced policy gateway, and OpenTelemetry traces — plus the operator console pulled forward from the Days 31–60 board. It does not place trades or send real email.
 
 The architecture write-up is [ARCHITECTURE.md](ARCHITECTURE.md). The build scope is [BUILD_PROMPT.md](BUILD_PROMPT.md). Research notes, including every **[unverified]** flag, are in [docs/ai-pos-best-practices.md](docs/ai-pos-best-practices.md). Choices that extend the spec are in [DECISIONS.md](DECISIONS.md).
 
@@ -33,8 +33,10 @@ Tokens are stored as facts on `cost_events`. USD is computed from `model_prices`
 packages/contracts/     strict Pydantic models and JSON Schema export
 apps/api/               FastAPI
 apps/worker/            SKIP LOCKED job loop
+apps/web/               Next.js operator console
 src/aipos/              graph, gateway, budgets, ledger, tracing
 tests/acceptance/       ARCHITECTURE.md §17, Days 1–30
+tests/console/          console endpoints and the approval gate
 ```
 
 ## Run
@@ -58,6 +60,9 @@ Environment:
 | `AIPOS_RUN_INLINE` | `1` runs the graph inside the API. Compose sets `0` and lets the worker poll. |
 | `AIPOS_OTLP_ENDPOINT` | Optional OTLP HTTP endpoint, for example Phoenix at `http://127.0.0.1:6006/v1/traces`. |
 | `AIPOS_TRACE_FILE` | JSONL span export. Always written, even if OTLP is down. |
+| `AIPOS_SEED_DEMO` | `1` loads four sample ventures and one real pending approval. Pytest forces this off. |
+| `AIPOS_PHOENIX_UI` | Base URL the console uses for trace links. Default `http://127.0.0.1:6006`. |
+| `AIPOS_API_URL` | Used by the console server to reach FastAPI. Default `http://127.0.0.1:8000`. |
 
 No `OPENAI_API_KEY`, Anthropic key, or brokerage secret is required.
 
@@ -80,13 +85,41 @@ uv run python -m worker.main
 
 `GET /health` is liveness. `GET /ready` checks Postgres. Other routes require the API key.
 
+### Operator console
+
+With the API running and `AIPOS_SEED_DEMO=1` (so the sample portfolio and a pending send exist):
+
+```bash
+cd apps/web
+npm ci
+AIPOS_API_URL=http://127.0.0.1:8000 AIPOS_API_KEY=dev-local-key npm run dev
+```
+
+Open http://127.0.0.1:3000 and sign in with the same `AIPOS_API_KEY`. The key is checked on the server and stored only as an httpOnly session cookie.
+
+The desk has four surfaces:
+
+- **Portfolio** — stage, health, cash and hour bars (committed vs reserved vs cap), kill dates, freshness, alerts.
+- **Unit** — goal, directives, priority, pause/resume, budget changes, scale/kill proposals, work and handoffs, verifier runs with Phoenix links, ledger sources.
+- **Approvals** — pending interrupt cards. Approve, edit, or reject resumes the LangGraph run.
+- **Ops** — in-flight and failed workflows, cost by venture and model, gateway denials, the audit log.
+
+Budget changes, scale, and kill do not apply until the approval queue says so. Directives, goals, priority, and pause/resume are allow-listed gateway tools and show up in the audit log.
+
+```bash
+cd apps/web
+AIPOS_API_KEY=test-key npx playwright test
+```
+
+That signs in and approves the seeded send. `./scripts/ci.sh` remains the Python suite. GitHub Actions runs both.
+
 With Docker:
 
 ```bash
 docker compose up --build
 ```
 
-That starts `postgres`, `phoenix`, `api` (port 8000), and `worker`. The API key in Compose is `dev-local-key`. Phoenix listens on port 6006. If the Phoenix image cannot be pulled, traces still land in `AIPOS_TRACE_FILE`; see DECISIONS.md.
+That starts `postgres`, `phoenix`, `api` (port 8000), `worker`, and `web` (port 3000). The API key in Compose is `dev-local-key`. Sign in at http://127.0.0.1:3000 with that key. Phoenix listens on port 6006. If the Phoenix image cannot be pulled, traces still land in `AIPOS_TRACE_FILE`; see DECISIONS.md.
 
 ## Test
 
@@ -114,6 +147,7 @@ uv run python -m contracts.export_schema
 - Isolated verifier brief that starts with “refute this”.
 - OpenTelemetry spans (`invoke_workflow`, `chat`, handoff) with `venture.id` baggage and attributes.
 - ShapeX idea-score adapter that does not import shapex-studio.
+- Operator console: portfolio board, unit page, approval queue, and ops view.
 
 ## What is only a hook (Days 31–90)
 
@@ -125,6 +159,5 @@ uv run python -m contracts.export_schema
 | Checkpoint what-if forks | `aipos.control_plane.whatif` |
 | Temporal client | `aipos.integrations.temporal` |
 | ShapeX live upsert | fixture only; adapter is pure |
-| Operator console | not in this pass; the API is the inbox |
 
 The verifier retry edge (`max_rev`) is implemented and covered by a `phase2` test. It is not the golden-set gate.

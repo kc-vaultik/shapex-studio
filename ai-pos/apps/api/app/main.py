@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Request
@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from aipos.console import Console
 from aipos.errors import DomainError
 from aipos.portfolio import Portfolio
 from aipos.runtime import AppRuntime
@@ -37,6 +38,45 @@ class DecisionBody(BaseModel):
     decision: str
     args: dict[str, Any] | None = None
     reason: str | None = None
+
+
+class DirectiveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: str = Field(min_length=1)
+
+
+class GoalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    thesis: str = Field(min_length=1)
+
+
+class PriorityBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    priority: int = Field(ge=0, le=100)
+
+
+class StatusBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["hold", "active"]
+
+
+class BudgetAdjustBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["usd", "cash_cents", "operator_hours", "tokens"]
+    new_cap: Decimal = Field(ge=0)
+    reason: str = Field(min_length=1)
+
+
+class ProposalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["scale_venture", "kill_venture"]
+    reason: str = Field(min_length=1)
 
 
 @asynccontextmanager
@@ -97,6 +137,14 @@ async def authenticate(request: Request, call_next: Any) -> Any:
 
 def portfolio(request: Request) -> Portfolio:
     return request.app.state.portfolio
+
+
+def console(request: Request) -> Console:
+    service = getattr(request.app.state, "console", None)
+    if service is None:
+        service = Console(request.app.state.runtime)
+        request.app.state.console = service
+    return service
 
 
 @app.get("/health")
@@ -192,6 +240,60 @@ async def decide(approval_id: UUID, body: DecisionBody, request: Request) -> dic
 @app.post("/portfolio/weekly-plan")
 async def weekly(body: WeeklyBody, request: Request) -> dict[str, Any]:
     return await portfolio(request).weekly_plan(body.proposals, body.operator_hours)
+
+
+@app.get("/console/portfolio")
+async def console_portfolio(request: Request) -> dict[str, Any]:
+    return await console(request).portfolio_overview()
+
+
+@app.get("/console/ventures/{venture_id}")
+async def console_unit(venture_id: UUID, request: Request) -> dict[str, Any]:
+    return await console(request).unit(venture_id)
+
+
+@app.get("/console/approvals")
+async def console_approvals(request: Request) -> list[dict[str, Any]]:
+    return await console(request).approvals()
+
+
+@app.get("/console/ops")
+async def console_ops(request: Request) -> dict[str, Any]:
+    return await console(request).ops()
+
+
+@app.post("/ventures/{venture_id}/directives", status_code=201)
+async def add_directive(venture_id: UUID, body: DirectiveBody, request: Request) -> dict[str, Any]:
+    return await console(request).directive(venture_id, body.body)
+
+
+@app.post("/ventures/{venture_id}/goal")
+async def set_goal(venture_id: UUID, body: GoalBody, request: Request) -> dict[str, Any]:
+    return await console(request).set_goal(venture_id, body.thesis)
+
+
+@app.post("/ventures/{venture_id}/priority")
+async def set_priority(venture_id: UUID, body: PriorityBody, request: Request) -> dict[str, Any]:
+    return await console(request).set_priority(venture_id, body.priority)
+
+
+@app.post("/ventures/{venture_id}/status")
+async def set_status(venture_id: UUID, body: StatusBody, request: Request) -> dict[str, Any]:
+    return await console(request).set_status(venture_id, body.status)
+
+
+@app.post("/ventures/{venture_id}/budget-adjustments", status_code=202)
+async def adjust_budget(
+    venture_id: UUID, body: BudgetAdjustBody, request: Request
+) -> dict[str, Any]:
+    return await console(request).adjust_budget(
+        venture_id, kind=body.kind, new_cap=body.new_cap, reason=body.reason
+    )
+
+
+@app.post("/ventures/{venture_id}/proposals", status_code=202)
+async def propose(venture_id: UUID, body: ProposalBody, request: Request) -> dict[str, Any]:
+    return await console(request).propose(venture_id, body.action, body.reason)
 
 
 async def _with_datetimes(payload: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:

@@ -55,6 +55,10 @@ class AppRuntime:
         async with factory() as session:
             async with session.begin():
                 await seed(session, cfg)
+        if cfg.seed_demo:
+            from aipos.ledger.demo import seed_demo
+
+            await seed_demo(runtime)
         return runtime
 
     async def restart_checkpointer(self) -> None:

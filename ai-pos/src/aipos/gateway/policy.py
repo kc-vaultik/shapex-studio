@@ -22,6 +22,7 @@ from aipos.budgets.service import (
     reserve,
 )
 from aipos.errors import DomainError
+from aipos.gateway.effects import apply_tool
 from aipos.gateway.tools import ToolRegistry
 from aipos.ledger.orm import Claim, CostEvent, ModelPrice, ToolInvocation, utcnow
 from contracts.budget import Estimate
@@ -29,6 +30,7 @@ from contracts.enums import GATED_ACTION_CLASSES, LIVE_TRADE_TOOLS, ReservationK
 
 READ_TOOLS = frozenset({"ledger.read", "claims.read"})
 LOCAL_TOOLS = frozenset({"artifact.write", "llm.complete", "metered_work"})
+OPERATOR_TOOLS = frozenset({"record_directive", "set_priority", "set_goal", "set_unit_status"})
 GATED_TOOLS = frozenset(
     {
         "send_external_message",
@@ -71,9 +73,9 @@ def environment_allows(env: str, stage: str, venture_type: str, tool_name: str) 
         )
     if stage == "archived":
         return tool_name in READ_TOOLS
-    if stage == "kill" and tool_name not in READ_TOOLS | {"artifact.write"}:
+    if stage == "kill" and tool_name not in READ_TOOLS | {"artifact.write"} | OPERATOR_TOOLS:
         return False
-    allowed = READ_TOOLS | LOCAL_TOOLS | GATED_TOOLS
+    allowed = READ_TOOLS | LOCAL_TOOLS | GATED_TOOLS | OPERATOR_TOOLS
     return tool_name in allowed and env in {"dev", "paper", "prod"}
 
 
@@ -302,6 +304,11 @@ class PolicyGateway:
             return {"claim_ids": [str(item) for item in rows]}
         if tool_name == "claims.read":
             return await self._execute(session, "ledger.read", args, identity)
+        applied = await apply_tool(
+            session, venture_id=identity.venture_id, tool_name=tool_name, args=args
+        )
+        if applied is not None:
+            return applied
         spec = self.registry.get(tool_name)
         return await spec.fn(dict(args))
 

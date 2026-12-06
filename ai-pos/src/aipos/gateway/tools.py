@@ -52,4 +52,8 @@ def build_default_registry() -> ToolRegistry:
     registry.register("scale_venture", "scale_venture", _record)
     registry.register("kill_venture", "kill_venture", _record)
     registry.register("raise_budget", "raise_budget", _record)
+    registry.register("record_directive", "draft", _record)
+    registry.register("set_priority", "draft", _record)
+    registry.register("set_goal", "draft", _record)
+    registry.register("set_unit_status", "draft", _record)
     return registry

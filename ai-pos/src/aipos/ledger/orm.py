@@ -64,6 +64,7 @@ class Venture(Base):
     stage: Mapped[str] = mapped_column(String(32), nullable=False, default="idea")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     thesis: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     operator_id: Mapped[UUID] = mapped_column(ForeignKey("operators.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
