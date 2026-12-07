@@ -97,3 +97,27 @@ def _fact(
         confidence=confidence,
         fetched_at=fetched_at,
     )
+
+
+class GitHubAppConnector:
+    """Install counts come from App webhooks. This process does not subscribe to them."""
+
+    name = "github_app"
+
+    def applies(self, spec: dict[str, object]) -> bool:
+        return bool(spec.get("enabled"))
+
+    async def collect(self, settings: object, spec: dict[str, object]) -> ConnectorResult:
+        if not self.applies(spec):
+            return ConnectorResult(
+                "not_connected", "GitHub App is not configured for this unit", []
+            )
+        app_id = str(getattr(settings, "github_app_id", "") or "")
+        private_key = str(getattr(settings, "github_app_private_key", "") or "")
+        if not app_id or not private_key:
+            return ConnectorResult("not_connected", "GitHub App id and private key are not set", [])
+        return ConnectorResult(
+            "not_connected",
+            "GitHub App install webhooks are not subscribed in AI-POS",
+            [],
+        )

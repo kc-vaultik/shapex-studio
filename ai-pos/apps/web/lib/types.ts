@@ -24,6 +24,7 @@ export type VentureCard = {
   status: string;
   cadence: string;
   loops: boolean;
+  repo_url: string | null;
   priority: number;
   thesis: string;
   health: "ok" | "watch" | "critical" | string;

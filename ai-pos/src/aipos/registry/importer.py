@@ -109,8 +109,11 @@ async def import_registry(session: AsyncSession, document: dict[str, Any]) -> di
             venture.stage = _stage(raw.get("stage"))
             venture.status = _status(raw)
             venture.cadence = _cadence(raw)
-            venture.connector_config = _connectors(raw)
-            venture.discovery = _discovery(raw)
+            config = _connectors(raw)
+            discovery = _discovery(raw)
+            _keep_operator_repo(venture, raw, config, discovery)
+            venture.connector_config = config
+            venture.discovery = discovery
             if isinstance(raw.get("priority"), int):
                 venture.priority = raw["priority"]
             updated.append(venture.slug or slug)
@@ -291,17 +294,56 @@ async def _metrics(session: AsyncSession, venture_id: object, raw: dict[str, Any
         )
 
 
+def github_repo_slug(value: str) -> str | None:
+    """owner/repo from a GitHub URL or an owner/repo slug. Anything else is rejected."""
+    text = value.strip().removesuffix(".git")
+    if not text:
+        return None
+    if "://" not in text and text.count("/") == 1:
+        owner, repo = text.split("/", 1)
+        if owner and repo and "/" not in repo:
+            return f"{owner}/{repo}"
+        return None
+    parsed = urlparse(text)
+    if parsed.netloc != "github.com":
+        return None
+    parts = [part for part in parsed.path.split("/") if part]
+    if len(parts) < 2:
+        return None
+    if parts[1] in {"pull", "issues", "blob", "tree", "commit"}:
+        return None
+    return f"{parts[0]}/{parts[1]}"
+
+
 def _connectors(raw: dict[str, Any]) -> dict[str, Any]:
     config: dict[str, Any] = {}
     repos: list[str] = []
     for item in raw.get("repos") or []:
         if not isinstance(item, str):
             continue
-        parsed = urlparse(item)
-        parts = [part for part in parsed.path.split("/") if part]
-        if parsed.netloc == "github.com" and len(parts) >= 2:
-            repos.append(f"{parts[0]}/{parts[1]}")
-    if repos:
+        slug = github_repo_slug(item)
+        if slug and slug not in repos:
+            repos.append(slug)
+    repo_url = raw.get("repo_url")
+    if isinstance(repo_url, str) and repo_url.strip():
+        slug = github_repo_slug(repo_url)
+        if slug is None:
+            raise DomainError(
+                "REGISTRY_INVALID",
+                f"{raw.get('slug')} repo_url must be a GitHub repository",
+                status=422,
+            )
+        if slug not in repos:
+            repos.append(slug)
+    sources = []
+    discovery = raw.get("discovery") if isinstance(raw.get("discovery"), dict) else {}
+    if isinstance(discovery.get("data_sources"), list):
+        sources = discovery["data_sources"]
+    source_names = [str(item.get("name", "")).lower() for item in sources if isinstance(item, dict)]
+    wants_github = (
+        bool(repos) or "repo_url" in raw or any("github" in name for name in source_names)
+    )
+    if wants_github:
         config["github"] = {"repos": repos}
     urls: list[str] = []
     url_field = raw.get("urls")
@@ -317,14 +359,14 @@ def _connectors(raw: dict[str, Any]) -> dict[str, Any]:
             urls.append(production)
     if urls:
         config["http"] = {"urls": urls}
-    sources = []
-    discovery = raw.get("discovery") if isinstance(raw.get("discovery"), dict) else {}
-    if isinstance(discovery.get("data_sources"), list):
-        sources = discovery["data_sources"]
-    if any(
-        isinstance(item, dict) and "stripe" in str(item.get("name", "")).lower() for item in sources
-    ):
+    if any("stripe" in name for name in source_names):
         config["stripe"] = {"enabled": True}
+    if any("polar" in name for name in source_names):
+        config["polar"] = {"enabled": True}
+    if any("cloudflare" in name for name in source_names):
+        config["cloudflare"] = {"enabled": True}
+    if any("github app" in name for name in source_names):
+        config["github_app"] = {"enabled": True}
     paths = [str(item) for item in (raw.get("local_paths") or []) if isinstance(item, str)]
     file_sources = [
         item
@@ -360,5 +402,41 @@ def _discovery(raw: dict[str, Any]) -> dict[str, Any]:
         "local_paths",
         "repos",
         "urls",
+        "repo_url",
+        "name_notes",
+        "budget_note",
+        "kill_criterion",
     )
-    return {key: raw[key] for key in keep if key in raw}
+    kept = {key: raw[key] for key in keep if key in raw}
+    budgets = raw.get("budgets")
+    if isinstance(budgets, dict) and isinstance(budgets.get("budget_note"), str):
+        kept["budget_note"] = budgets["budget_note"]
+    return kept
+
+
+def _keep_operator_repo(
+    existing: Venture, raw: dict[str, Any], config: dict[str, Any], discovery: dict[str, Any]
+) -> None:
+    """An empty registry repo does not wipe a URL the operator already saved."""
+    incoming = config.get("github") if isinstance(config.get("github"), dict) else {}
+    incoming_repos = incoming.get("repos") if isinstance(incoming, dict) else []
+    yaml_url = raw.get("repo_url")
+    if (isinstance(incoming_repos, list) and incoming_repos) or (
+        isinstance(yaml_url, str) and yaml_url.strip()
+    ):
+        return
+    old_config = existing.connector_config if isinstance(existing.connector_config, dict) else {}
+    old_github = old_config.get("github") if isinstance(old_config.get("github"), dict) else {}
+    old_repos = [
+        item
+        for item in (old_github.get("repos") or [])
+        if isinstance(old_github, dict) and isinstance(item, str)
+    ]
+    old_discovery = existing.discovery if isinstance(existing.discovery, dict) else {}
+    old_url = old_discovery.get("repo_url")
+    if old_repos:
+        github = dict(incoming) if isinstance(incoming, dict) else {}
+        github["repos"] = old_repos
+        config["github"] = github
+    if isinstance(old_url, str) and old_url.strip():
+        discovery["repo_url"] = old_url

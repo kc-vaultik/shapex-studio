@@ -103,6 +103,12 @@ class CadenceBody(BaseModel):
     cadence: Literal["daily", "weekly", "off"]
 
 
+class RepoBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = ""
+
+
 logger = logging.getLogger("aipos.api")
 
 
@@ -349,6 +355,11 @@ async def add_unit(body: AddUnitBody, request: Request) -> dict[str, Any]:
 @app.post("/ventures/{venture_id}/cadence")
 async def set_cadence(venture_id: UUID, body: CadenceBody, request: Request) -> dict[str, Any]:
     return await console(request).set_cadence(venture_id, body.cadence)
+
+
+@app.post("/ventures/{venture_id}/repo")
+async def set_repo(venture_id: UUID, body: RepoBody, request: Request) -> dict[str, Any]:
+    return await console(request).set_repo_url(venture_id, body.url)
 
 
 @app.post("/ventures/{venture_id}/kill-criteria/{criterion_id}/confirm")

@@ -1,4 +1,4 @@
-"""Owner portfolio: two live loops, explicit zero caps, drafts stay drafts."""
+"""Owner portfolio: three live loops, explicit zero caps, drafts stay drafts."""
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -12,8 +12,10 @@ from sqlalchemy import select, text
 
 from aipos.autonomy.scheduler import run_due
 from aipos.config import load_settings
+from aipos.connectors.cloudflare import CloudflareConnector
 from aipos.connectors.files import FileLedgerConnector
-from aipos.connectors.github import GitHubConnector
+from aipos.connectors.github import GitHubAppConnector, GitHubConnector
+from aipos.connectors.polar_read import PolarConnector
 from aipos.errors import DomainError
 from aipos.gateway.policy import AgentIdentity, VentureContext, usd_estimate
 from aipos.ledger.orm import BudgetAccount, KillCriterion, LedgerEntry, ScheduleRun, Venture
@@ -21,7 +23,7 @@ from aipos.runtime import AppRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = (ROOT / "ventures.yaml").read_text(encoding="utf-8")
-ACTIVE = {"nyumba", "shapex-autotrader"}
+ACTIVE = {"nyumba", "shapex-autotrader", "typedrail"}
 
 
 async def _import(client: AsyncClient) -> None:
@@ -56,7 +58,10 @@ async def test_registry_keeps_two_loops_and_explicit_zero_caps(
                 )
             ).scalar_one()
             assert Decimal(account.cap_amount) == 0
-            assert row.bucket is None
+            if row.slug == "typedrail":
+                assert row.bucket == "experiment"
+            else:
+                assert row.bucket is None
         nyumba = ventures["nyumba"]
         metrics = (
             (
@@ -98,6 +103,49 @@ async def test_registry_keeps_two_loops_and_explicit_zero_caps(
         assert ventures["options-engine"].cadence == "off"
         assert ventures["alot"].cadence == "off"
         assert ventures["bitloop"].cadence == "off"
+        typedrail = ventures["typedrail"]
+        assert typedrail.status == "active"
+        assert typedrail.cadence == "daily"
+        assert typedrail.bucket == "experiment"
+        assert typedrail.connector_config["github"]["repos"] == []
+        assert typedrail.connector_config["polar"]["enabled"] is True
+        assert typedrail.connector_config["stripe"]["enabled"] is True
+        assert typedrail.connector_config["cloudflare"]["enabled"] is True
+        assert typedrail.connector_config["github_app"]["enabled"] is True
+        rail_metrics = (
+            (
+                await session.execute(
+                    select(LedgerEntry.metric).where(LedgerEntry.venture_id == typedrail.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert rail_metrics == []
+        rail_kills = (
+            (
+                await session.execute(
+                    select(KillCriterion).where(KillCriterion.venture_id == typedrail.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(rail_kills) == 1
+        assert rail_kills[0].status == "proposed"
+        assert rail_kills[0].deadline.astimezone(UTC).date().isoformat() == "2027-02-04"
+        assert rail_kills[0].ledger_selector == "metrics.paying_customers"
+        draft = (
+            await session.execute(
+                text(
+                    "SELECT body->>'text' FROM shared_memory_items "
+                    "WHERE venture_id = :id AND kind = 'goal_draft'"
+                ),
+                {"id": typedrail.id},
+            )
+        ).scalar_one()
+        assert "2027-02-04" in draft
+        assert "PROPOSED" in draft
         nyumba_cap = (
             await session.execute(
                 select(BudgetAccount).where(
@@ -370,3 +418,51 @@ async def test_github_connector_uses_the_response_and_stays_quiet_without_a_toke
     )
     assert missing.status == "not_connected"
     assert missing.facts == []
+    settings = type("S", (), {"polar_access_token": "", "cloudflare_api_token": ""})()
+    polar = await PolarConnector().collect(settings, {"enabled": True})
+    assert polar.status == "not_connected"
+    assert polar.facts == []
+    cloudflare = await CloudflareConnector().collect(settings, {"enabled": True})
+    assert cloudflare.status == "not_connected"
+    assert cloudflare.facts == []
+    app = await GitHubAppConnector().collect(
+        type("S", (), {"github_app_id": "", "github_app_private_key": ""})(),
+        {"enabled": True},
+    )
+    assert app.status == "not_connected"
+    assert app.facts == []
+
+
+async def test_typedrail_repo_url_survives_reimport(
+    client: AsyncClient, runtime: AppRuntime
+) -> None:
+    await _import(client)
+    venture_id = str((await _by_slug(runtime))["typedrail"].id)
+    rejected = await client.post(
+        f"/ventures/{venture_id}/repo", json={"url": "https://example.com/not-github"}
+    )
+    assert rejected.status_code == 422
+    saved = await client.post(
+        f"/ventures/{venture_id}/repo",
+        json={"url": "https://github.com/kc-vaultik/typedrail"},
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["repo"] == "kc-vaultik/typedrail"
+    await _import(client)
+    unit = await client.get(f"/console/ventures/{venture_id}")
+    assert unit.status_code == 200, unit.text
+    assert unit.json()["repo_url"] == "https://github.com/kc-vaultik/typedrail"
+    async with runtime.session_factory() as session:
+        row = (
+            await session.execute(select(Venture).where(Venture.slug == "typedrail"))
+        ).scalar_one()
+        assert row.connector_config["github"]["repos"] == ["kc-vaultik/typedrail"]
+        audited = (
+            await session.execute(
+                text(
+                    "SELECT count(*) FROM audit_events WHERE venture_id = :id AND kind = 'set_repo_url'"
+                ),
+                {"id": venture_id},
+            )
+        ).scalar_one()
+    assert audited == 1

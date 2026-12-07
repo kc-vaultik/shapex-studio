@@ -32,7 +32,11 @@ class Settings:
     phoenix_ui: str
     registry_file: str | None
     github_token: str
+    github_app_id: str
+    github_app_private_key: str
     stripe_secret_key: str
+    polar_access_token: str
+    cloudflare_api_token: str
     google_client_id: str
     google_client_secret: str
     google_refresh_token: str
@@ -89,7 +93,11 @@ def load_settings() -> Settings:
         phoenix_ui=os.getenv("AIPOS_PHOENIX_UI", "http://127.0.0.1:6006"),
         registry_file=_optional("AIPOS_REGISTRY_FILE"),
         github_token=os.getenv("AIPOS_GITHUB_TOKEN", "").strip(),
+        github_app_id=os.getenv("AIPOS_GITHUB_APP_ID", "").strip(),
+        github_app_private_key=os.getenv("AIPOS_GITHUB_APP_PRIVATE_KEY", "").strip(),
         stripe_secret_key=os.getenv("AIPOS_STRIPE_SECRET_KEY", "").strip(),
+        polar_access_token=os.getenv("AIPOS_POLAR_ACCESS_TOKEN", "").strip(),
+        cloudflare_api_token=os.getenv("AIPOS_CLOUDFLARE_API_TOKEN", "").strip(),
         google_client_id=os.getenv("AIPOS_GOOGLE_CLIENT_ID", "").strip(),
         google_client_secret=os.getenv("AIPOS_GOOGLE_CLIENT_SECRET", "").strip(),
         google_refresh_token=os.getenv("AIPOS_GOOGLE_REFRESH_TOKEN", "").strip(),

@@ -33,7 +33,7 @@ from aipos.ledger.orm import (
 )
 from aipos.ledger.seed import OPERATOR_ID
 from aipos.portfolio import Portfolio
-from aipos.registry.importer import import_registry, parse_registry
+from aipos.registry.importer import github_repo_slug, import_registry, parse_registry
 from aipos.runtime import AppRuntime
 from contracts.enums import LEGAL_STAGE_TRANSITIONS
 from contracts.work import WorkItemCreate
@@ -519,6 +519,39 @@ class Console:
                 )
         return {"ok": True, "cadence": cadence}
 
+    async def set_repo_url(self, venture_id: UUID, url: str) -> dict[str, Any]:
+        cleaned = url.strip()
+        slug = github_repo_slug(cleaned) if cleaned else None
+        if cleaned and slug is None:
+            raise DomainError(
+                "VALIDATION_ERROR",
+                "repo URL must be a GitHub repository, like https://github.com/owner/name",
+                status=422,
+            )
+        stored = f"https://github.com/{slug}" if slug else None
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                venture = await session.get(Venture, venture_id)
+                if venture is None:
+                    raise DomainError("VENTURE_MISSING", "venture not found", status=404)
+                config = dict(venture.connector_config or {})
+                github = config.get("github")
+                github_config = dict(github) if isinstance(github, dict) else {}
+                github_config["repos"] = [slug] if slug else []
+                config["github"] = github_config
+                venture.connector_config = config
+                discovery = dict(venture.discovery or {})
+                discovery["repo_url"] = stored
+                venture.discovery = discovery
+                await audit(
+                    session,
+                    "set_repo_url",
+                    actor="operator",
+                    venture_id=venture.id,
+                    payload={"repo_url": stored, "repo": slug},
+                )
+        return {"ok": True, "repo_url": stored, "repo": slug}
+
     async def confirm_kill(self, venture_id: UUID, criterion_id: UUID) -> dict[str, Any]:
         async with self.rt.session_factory() as session:
             async with session.begin():
@@ -629,6 +662,7 @@ class Console:
             "status": venture.status,
             "cadence": venture.cadence,
             "loops": venture.status == "active" and venture.cadence in {"daily", "weekly"},
+            "repo_url": _repo_url(venture),
             "priority": venture.priority,
             "thesis": venture.thesis,
             "health": _health(venture, alerts),
@@ -638,6 +672,12 @@ class Console:
             "alerts": alerts,
             "pending_approvals": int(pending),
         }
+
+
+def _repo_url(venture: Venture) -> str | None:
+    discovery = venture.discovery if isinstance(venture.discovery, dict) else {}
+    value = discovery.get("repo_url")
+    return value if isinstance(value, str) and value.strip() else None
 
 
 def _goal_draft(rows: list[SharedMemoryItem]) -> dict[str, Any] | None:

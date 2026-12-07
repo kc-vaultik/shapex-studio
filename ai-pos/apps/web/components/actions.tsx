@@ -382,6 +382,41 @@ export function ConfirmDraft({
   );
 }
 
+export function RepoForm({ ventureId, repoUrl }: { ventureId: string; repoUrl: string | null }) {
+  const router = useRouter();
+  const [url, setUrl] = useState(repoUrl || "");
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(null);
+        setOk(null);
+        try {
+          await post(`/ventures/${ventureId}/repo`, { url });
+          setOk(url.trim() ? "Repo saved." : "Repo cleared.");
+          router.refresh();
+        } catch (caught) {
+          setError(caught instanceof Error ? caught.message : "Could not save the repo");
+        }
+      }}
+    >
+      <input
+        className="min-w-72 flex-1 rounded-md border border-line bg-card px-3 py-2 text-sm"
+        value={url}
+        placeholder="https://github.com/owner/repo"
+        onChange={(event) => setUrl(event.target.value)}
+      />
+      <button className="rounded-md bg-pine px-3 py-1.5 text-sm text-paper" type="submit">
+        Save repo
+      </button>
+      <Note error={error} ok={ok} />
+    </form>
+  );
+}
+
 export function AddUnitForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);

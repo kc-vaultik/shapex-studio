@@ -38,7 +38,7 @@ The race test locks the venture **account** cap with `SELECT … FOR UPDATE`. St
 
 ## Active portfolio and zero cash caps
 
-The owner corrected the portfolio after discovery. Autonomous loops run only for Nyumba (`nyumba`) and ShapeX AutoTrader (`shapex-autotrader`). Options swing paper engine, ALOT, BitLoop, and every other discovered unit are `status: hold` with `cadence: off`. A third autonomous venture is not invented in `ventures.yaml`; the console and the importer can add one later.
+The owner corrected the portfolio after discovery, then picked the third unit. Autonomous loops run for Nyumba (`nyumba`), ShapeX AutoTrader (`shapex-autotrader`), and Typedrail (`typedrail`). Options swing paper engine, ALOT, BitLoop, and every other discovered unit are `status: hold` with `cadence: off`. Typedrail's goal and kill date (2027-02-04) stay drafts until confirmed. Its product repo does not exist yet: `repo_url` is empty, and the console can set a GitHub repository URL without a re-import wiping it. Polar, Stripe, GitHub App installs, and Cloudflare analytics stay `not_connected` and write no facts until credentials exist. A Polar token, once set, reads paid orders. Cloudflare and GitHub App install counts are still not queried.
 
 Every monthly cash cap is the explicit number `0`, including where discovery had `null`. Null meant unset. Unset is stored as zero so a spend cannot slip through a missing cap. Raising a cap is a `raise_budget` interrupt. Re-import does not overwrite a cap the operator already changed.
 

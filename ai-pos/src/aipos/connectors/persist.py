@@ -6,10 +6,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aipos.connectors.base import ConnectorResult, FactDraft
+from aipos.connectors.cloudflare import CloudflareConnector
 from aipos.connectors.files import FileLedgerConnector
-from aipos.connectors.github import GitHubConnector
+from aipos.connectors.github import GitHubAppConnector, GitHubConnector
 from aipos.connectors.google_workspace import GoogleConnector
 from aipos.connectors.http_probe import HttpProbeConnector
+from aipos.connectors.polar_read import PolarConnector
 from aipos.connectors.stripe_read import StripeConnector
 from aipos.ledger.orm import ConnectorRun, LedgerEntry, Venture
 
@@ -19,6 +21,9 @@ CONNECTORS = {
     "stripe": StripeConnector(),
     "google": GoogleConnector(),
     "files": FileLedgerConnector(),
+    "polar": PolarConnector(),
+    "cloudflare": CloudflareConnector(),
+    "github_app": GitHubAppConnector(),
 }
 
 
@@ -39,6 +44,9 @@ def connector_specs(config: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     specs["google"] = google
     files = raw.get("files")
     specs["files"] = files if isinstance(files, dict) else {}
+    for name in ("polar", "cloudflare", "github_app"):
+        value = raw.get(name)
+        specs[name] = value if isinstance(value, dict) else {}
     return specs
 
 
@@ -48,6 +56,9 @@ async def ingest_venture(
     reports: list[dict[str, Any]] = []
     for name, connector in CONNECTORS.items():
         spec = connector_specs(venture.connector_config).get(name, {})
+        applies = getattr(connector, "applies", None)
+        if callable(applies) and not applies(spec):
+            continue
         try:
             result = await connector.collect(settings, spec)
         except Exception as exc:

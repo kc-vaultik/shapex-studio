@@ -1,8 +1,8 @@
 # AI-POS venture registry.
-# Active loops: nyumba, shapex-autotrader.
+# Active loops: nyumba, shapex-autotrader, typedrail.
 # Every other unit is inactive (status hold, cadence off).
 # Every cash cap is an explicit 0. Spend requires an approved cap change.
-# A third autonomous venture is added later; it is not invented here.
+# Typedrail's repo_url is empty until the operator sets the product repository.
 # Proposed goals and kill criteria are drafts until confirmed in the console.
 # Discovery evidence is preserved. Excluded names from the discovery pass are omitted.
 schema_version: 1
@@ -11,13 +11,13 @@ operator_decision:
   active_loops:
   - nyumba
   - shapex-autotrader
+  - typedrail
   cash_cap_usd: 0
-  note: 'Owner decision: autonomous loops run only for Nyumba and ShapeX AutoTrader. Options swing paper
-    engine, ALOT, BitLoop, and every other discovered unit are inactive: status hold, cadence off, no
-    spend. A third fully-autonomous venture is not in this file; add it later by appending a venture here
-    or from the console. Every monthly cash cap is an explicit 0 until an approved raise. Goals and kill
-    criteria marked proposed stay drafts. Stage values are still the discovery inference (stage_inferred),
-    not an operator-confirmed stage.'
+  note: 'Owner decision: autonomous loops run for Nyumba, ShapeX AutoTrader, and Typedrail. Options swing
+    paper engine, ALOT, BitLoop, and every other discovered unit are inactive: status hold, cadence off,
+    no spend. Typedrail is the third active unit. Its product repo URL is empty until the operator sets
+    it. Its goal and kill date (2027-02-04) stay drafts. Every monthly cash cap is an explicit 0 until
+    an approved raise.'
 discovery_meta:
   as_of: '2026-12-06T21:24:00-05:00'
   operator: Kunaal Chande
@@ -968,3 +968,196 @@ ventures:
       method: gmail_search_sample
       confidence: '0.4'
   cadence: 'off'
+- name: Typedrail
+  slug: typedrail
+  venture_type: saas
+  kind: saas
+  bucket: experiment
+  stage: idea
+  stage_inferred: false
+  status: active
+  name_notes: PROPOSED working name. A GitHub repo named spec-rail (unrelated MCP workflow) and Contractgate
+    / DataContractGate already exist. Kunaal should confirm the name and domain before any public listing.
+  thesis: 'GitHub App and GitHub Action that treats OpenAPI, JSON Schema, and MCP tool schemas as versioned
+    typed contracts: breaking-change reports and changelogs on every PR, with a paid approve/reject sign-off,
+    merge gate, and audit trail for private repos.'
+  include_in_portfolio: 'yes'
+  include_in_portfolio_reason: Owner selected Typedrail as the third active unit on 2026-12-07. Working
+    name. Goal and kill date remain drafts until confirmed in the console.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+    budget_note: 'Portfolio rule: $0 monthly cash cap. Any spend (domain, Cloudflare Workers Paid if the
+      free 100k requests/day tier is exceeded, email overages) needs operator approval. Polar Starter
+      and Stripe standard pricing have no monthly fee; they take a cut only after a sale.'
+  goal:
+    statement: 'PROPOSED: by 2027-02-04, record at least one paying customer on Polar or Stripe for a
+      Typedrail private-repo or sign-off plan, and at least 25 unique GitHub App installations (or 10
+      organizations that have completed a real, non-fixture PR check).'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: zero paying customers AND fewer than 25 unique GitHub App installations AND
+      fewer than 10 organizations with a completed non-fixture PR check'
+    measurement:
+      method: count
+      ledger_selector: metrics.paying_customers
+      also_read:
+      - metrics.github_app_installs
+      - metrics.completed_pr_checks
+      note: Payment count comes from this unit's Polar or Stripe ledger (never Mintouge Ltd / Vaultik
+        Stripe). Install and check counts come from GitHub App webhooks and Check Runs. Docs-page views
+        do not count.
+    deadline: '2027-02-04T00:00:00-05:00'
+    deadline_note: PROPOSED ~60-day gate from the 2026-12-06 memo. A mid-point review on 2027-01-05 is
+      a review, not an automatic kill. Kunaal must set the real date.
+    owner_role: operator
+  repos: []
+  urls:
+    production: null
+    docs: null
+  discovery:
+    evidence_for_stage:
+    - Ideated 2026-12-06 as a new AI-POS unit. No product repository, domain, or billing account exists
+      yet.
+    - 'Adjacent paid comps: Bump.sh Basic $50/month and Pro $120/month (https://bump.sh/pricing/); oasdiff
+      Pro $100/month for PR approve/reject, audit trail, and a merge-blocking gate (https://www.oasdiff.com/pricing).'
+    - Optic (opticdev/optic) is no longer maintained as of 2026-01-08 (https://github.com/opticdev/optic/issues/2891).
+    - GitHub Marketplace paid listings require a verified publisher organization and at least 100 GitHub
+      App installations, so v1 billing is proposed on Polar Starter (no monthly fee) rather than Marketplace.
+    last_meaningful_commit: null
+    data_sources:
+    - name: Polar (this unit)
+      available: false
+      needs_credentials: true
+      credential: New Polar organization; do not use Mintouge Ltd / Vaultik Stripe
+      detail: Primary billing. Starter plan has no monthly fee (5% + 50¢ per transaction). Source for
+        metrics.paying_customers and metrics.mrr_cents.
+    - name: Stripe (this unit, fallback)
+      available: false
+      needs_credentials: true
+      credential: New Stripe account if Polar is not used
+      detail: No monthly fee; 2.9% + 30¢ per successful domestic card transaction on standard US pricing.
+    - name: GitHub App webhooks
+      available: false
+      needs_credentials: true
+      credential: GitHub App private key and webhook secret on a designated org
+      detail: Source for metrics.github_app_installs, metrics.private_repo_installs, metrics.completed_pr_checks.
+    - name: GitHub Issues / support mailbox
+      available: false
+      needs_credentials: true
+      detail: Support queue; external replies remain gated sends.
+    - name: Cloudflare Pages + Workers analytics
+      available: false
+      needs_credentials: true
+      credential: Cloudflare account (shared with Nyumba or a separate account — operator decision)
+      detail: Docs/API hosting on the Free plan. Source for metrics.worker_requests_per_day and metrics.uptime.
+        Workers Paid ($5/month) would need a spend approval if the 100,000 requests/day free cap is hit.
+    - name: GitHub repo activity
+      available: false
+      needs_credentials: false
+      detail: Usable as soon as a public product repo exists under kc-vaultik or a new org.
+    - name: AI-POS ledger
+      available: false
+      needs_credentials: true
+      credential: AIPOS_API_KEY + hosted Postgres
+      detail: Importer plus the $0 cash cap once this registry row is loaded.
+    metrics:
+    - metric: paying_customers
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: mrr_cents
+      value: null
+      unit: cents
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: github_app_installs
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: completed_pr_checks
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: private_repo_installs
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: support_open_issues
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: worker_requests_per_day
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: uptime
+      value: null
+      unit: ratio
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    - metric: fixture_pack_pass
+      value: null
+      unit: binary
+      source: null
+      fetched_at: '2026-12-06T21:30:00-05:00'
+      method: not_shipped
+      confidence: null
+    unavoidable_costs:
+    - item: Polar Starter or Stripe standard
+      amount: no monthly fee; percentage + fixed fee only after a sale
+      requires_approval_before_sale: false
+      note: Account/KYC is a human setup step. Do not use the Vaultik Stripe account.
+    - item: Cloudflare Workers Free + Pages Free
+      amount: $0 / month within documented free limits
+      requires_approval_before_sale: false
+    - item: Cloudflare Workers Paid (only if free-tier request cap is exceeded)
+      amount: $5 / month starting price
+      requires_approval_before_sale: true
+    - item: Custom domain (optional; not required to launch)
+      amount: typical gTLD registration, billed annually; exact price depends on the TLD and registrar
+      requires_approval_before_sale: true
+    - item: GitHub App / Action listing
+      amount: $0
+      requires_approval_before_sale: false
+      note: Paid GitHub Marketplace billing is not a v1 path (100-install + verified-publisher gate).
+    shortlist_context:
+      recommended: true
+      alternatives:
+      - name: Citecheck API
+        slug: citecheck-api
+        why_not_picked: Real demand and a $0 Crossref/OpenAlex path, but paste-in-a-draft checkers already
+          exist (citeproof.dev) and scite already sells a researcher API, so a first paid customer in
+          30-60 days is less certain.
+      - name: Botledger
+        slug: botledger
+        why_not_picked: High-end demand is company-reported (Promptwatch $5M ARR, Nov 2026) and Crawlytics
+          already prices the cheap end at $29.99/month with no free crawl tier, which threatens the $0
+          cap unless customers bring their own Worker.
+  cadence: daily
+  repo_url: null

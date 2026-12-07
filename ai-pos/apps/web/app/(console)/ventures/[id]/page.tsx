@@ -1,5 +1,5 @@
 import { Alerts, BudgetBar, Health, Pill, when } from "@/components/bits";
-import { BudgetForm, CadenceForm, ConfirmDraft, DirectiveForm, GoalForm, PauseToggle, PriorityForm, ProposalButtons } from "@/components/actions";
+import { BudgetForm, CadenceForm, ConfirmDraft, DirectiveForm, GoalForm, PauseToggle, PriorityForm, ProposalButtons, RepoForm } from "@/components/actions";
 import { aipos } from "@/lib/aipos";
 import type { Unit } from "@/lib/types";
 
@@ -113,6 +113,16 @@ export default async function VenturePage({ params }: { params: Promise<{ id: st
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rounded-xl border border-line bg-card p-5">
+        <h2 className="text-lg">Product repo</h2>
+        <p className="mt-2 text-sm text-muted">
+          {unit.repo_url || "No product repo yet. GitHub activity stays disconnected until you set one."}
+        </p>
+        <div className="mt-3">
+          <RepoForm ventureId={unit.id} repoUrl={unit.repo_url} />
+        </div>
       </section>
 
       <section className="rounded-xl border border-line bg-card p-5">
