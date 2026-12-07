@@ -1,0 +1,970 @@
+# AI-POS venture registry.
+# Active loops: nyumba, shapex-autotrader.
+# Every other unit is inactive (status hold, cadence off).
+# Every cash cap is an explicit 0. Spend requires an approved cap change.
+# A third autonomous venture is added later; it is not invented here.
+# Proposed goals and kill criteria are drafts until confirmed in the console.
+# Discovery evidence is preserved. Excluded names from the discovery pass are omitted.
+schema_version: 1
+operator_decision:
+  as_of: '2026-12-07'
+  active_loops:
+  - nyumba
+  - shapex-autotrader
+  cash_cap_usd: 0
+  note: 'Owner decision: autonomous loops run only for Nyumba and ShapeX AutoTrader. Options swing paper
+    engine, ALOT, BitLoop, and every other discovered unit are inactive: status hold, cadence off, no
+    spend. A third fully-autonomous venture is not in this file; add it later by appending a venture here
+    or from the console. Every monthly cash cap is an explicit 0 until an approved raise. Goals and kill
+    criteria marked proposed stay drafts. Stage values are still the discovery inference (stage_inferred),
+    not an operator-confirmed stage.'
+discovery_meta:
+  as_of: '2026-12-06T21:24:00-05:00'
+  operator: Kunaal Chande
+  github_account: kc-vaultik
+  gmail: kunaal@vaultik.com
+  notes:
+  - No education venture was found.
+  - No independent consulting firm was found distinct from Vaultik B2B sales work.
+  - Vaultik / Mintouge Ltd is the employer / co-founded primary company, listed separately.
+  - 'Two distinct trading experiments exist: the local options paper engine, and shapex-autotrader.'
+ventures:
+- name: Nyumba (Dar Property Ops)
+  slug: nyumba
+  venture_type: property
+  kind: property
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: active
+  thesis: 'Property-operations product for Dar es Salaam (Nyumba AI): listings, business applications,
+    and (not yet live) rent collection.'
+  include_in_portfolio: 'yes'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: admit first real paying landlord/manager and complete one real admission record
+      under REAL-TARGET, with ClickPesa collection no longer dormant.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: zero paying clients and no real (non-synthetic) published listing used by an
+      owner'
+    measurement:
+      method: count
+      ledger_selector: metrics.paying_clients
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder (~90 days). Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/dar-property-ops
+  urls:
+    production:
+    - https://nyumba.ai
+    - https://www.nyumba.ai
+    - https://dar-rent.pages.dev
+    synthetic:
+    - https://dar-property-ops-mvp.pages.dev
+  discovery:
+    evidence_for_stage:
+    - Release 1 (foundations, admin console, landlord fixes) merged to main 2026-12-06 5:52 PM America/New_York;
+      commit message says in production since 2026-12-06 (https://github.com/kc-vaultik/dar-property-ops/commit/3a04aeb82d9741b1d6f7a1c74f04e1c89b16634f).
+    - docs/STATE.md (snapshot labelled 2026-12-02, body covers through 2026-12-04) lists live sites nyumba.ai
+      / www.nyumba.ai / dar-rent.pages.dev on Supabase project dar-rent-real; synthetic site dar-property-ops-mvp.pages.dev.
+    - 'STATE: production operator seeded 2026-12-04 (exactly one live operator row, K''s account); ClickPesa
+      collection still off; a real approval, published listing, or report on production had not been done
+      as of that snapshot.'
+    - Transactional signup/reset mail from hello@nyumba.ai and admin@nyumba.ai to kunaal+nyumba-* aliases
+      on 2026-11-24, 2026-11-29, and 2026-12-03 America/New_York (product is wired to send mail).
+    - Supabase emailed 2026-11-22 that project dar-property-ops-mvp was going to be paused; later STATE
+      still lists it as the synthetic host — current pause state needs a Supabase login.
+    - 'Legal owning entity unresolved: README says the private repo on kc-vaultik does not establish venture
+      legal ownership.'
+    last_meaningful_commit:
+      sha: 3a04aeb82d9741b1d6f7a1c74f04e1c89b16634f
+      at: '2026-12-06T17:52:35-05:00'
+      message: 'Release 1: foundations, admin console and landlord fixes (#75)'
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+      detail: Private repo kc-vaultik/dar-property-ops; 4 open issues at discovery.
+    - name: Deploy URL uptime
+      available: true
+      needs_credentials: false
+      detail: Public HTTPS on nyumba.ai, www.nyumba.ai, dar-rent.pages.dev, dar-property-ops-mvp.pages.dev.
+        Live probe not run this pass.
+    - name: Supabase (dar-rent-real, dar-property-ops-mvp)
+      available: false
+      needs_credentials: true
+      credential: Supabase org login
+    - name: Cloudflare Pages
+      available: false
+      needs_credentials: true
+      credential: Cloudflare account
+    - name: Gmail nyumba.ai threads
+      available: true
+      needs_credentials: false
+      detail: Connected Gmail kunaal@vaultik.com already searchable.
+    - name: Google Drive transfer archive
+      available: true
+      needs_credentials: false
+      detail: 'https://drive.google.com/drive/folders/1py6PJ_J1R5FWDI4bKjM2PSWbzFIDNhCU (README: archive,
+        not current authority). Nyumba-Implementation-QA-Handoff.zip (2026-11-21) is not readable via
+        the Drive text tool (zip).'
+    - name: ClickPesa
+      available: false
+      needs_credentials: true
+      detail: Collection dormant as of STATE 2026-12-04; no real payload yet.
+    metrics:
+    - metric: paying_clients
+      value: null
+      unit: count
+      note: STATE says take real-data backups at most weekly until more than five paying clients — that
+        is a policy, not a current count.
+      source: https://github.com/kc-vaultik/dar-property-ops/blob/main/docs/STATE.md
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_file_read
+      confidence: '1.0'
+    - metric: production_operator_rows
+      value: 1
+      unit: count
+      note: 'STATE: exactly one live operator row on 2026-12-04, K''s account.'
+      source: https://github.com/kc-vaultik/dar-property-ops/blob/main/docs/STATE.md
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_file_read
+      confidence: '0.8'
+  cadence: daily
+- name: Dispatch & Co.
+  slug: dispatch
+  venture_type: saas
+  kind: saas
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: hold
+  status_note: 'Inferred hold: last meaningful commit 2026-05-02; production existed on a droplet then.
+    Confirm whether the droplet is still up.'
+  thesis: Multi-tenant SaaS that turns apparel sales worksheets into purchase orders, starting with North
+    Bay Apparel.
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: confirm the production droplet is still serving a real user (North Bay Apparel
+      or another tenant) and either resume the Phase 3 billing/onboarding plan or formally kill/archive.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: no paying tenant and no production use of the worksheet-to-PO path by  the deadline'
+    measurement:
+      method: count
+      ledger_selector: metrics.paying_tenants
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/dispatch
+  urls:
+    production: null
+    production_note: Deployed to a DigitalOcean (or similar) droplet as of 2026-05-01; public hostname
+      not found in README. Ops backup cron was not yet installed on the droplet as of the 2026-05-02 hardening
+      commit.
+  discovery:
+    evidence_for_stage:
+    - 'README: multi-tenant SaaS for US apparel design-and-import agents; production architecture includes
+      strict/permissive ingestion, RLS, XLSX+PDF generation.'
+    - 'Commit 2026-05-01 (https://github.com/kc-vaultik/dispatch/commit/c8e1e5c9934c911331b4dcd5e0f1f5dd095b9640):
+      deployed to droplet 2026-05-01 9:37 AM America/New_York; existing PurchaseOrder=48 and PoDraft=37
+      preserved (point-in-time production counts, not current).'
+    - 'Same day: K manual tests on TJX worksheets passed (strict and permissive).'
+    - 'Last meaningful commit 2026-05-02 1:47 AM America/New_York (https://github.com/kc-vaultik/dispatch/commit/fe4477e464d7dee1ff2ad416f2b947c7fd8ca93b):
+      P0/P1 hardening, 154 tests; backup scripts not yet deployed on droplet.'
+    - 'Gmail: Dispatch deck/brand-book thread with Sian Law, 2026-04-25–26.'
+    - No Dispatch customer invoices or Stripe payouts found in a first-page search of kunaal@vaultik.com
+      (incomplete; not proof of zero revenue).
+    last_meaningful_commit:
+      sha: fe4477e464d7dee1ff2ad416f2b947c7fd8ca93b
+      at: '2026-05-01T21:47:22-04:00'
+      message: 'feat(hardening): address P0+P1 findings from 76/100 review (#7)'
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+      detail: Private repo; last real commit May 2026.
+    - name: Production droplet uptime
+      available: false
+      needs_credentials: true
+      credential: Droplet SSH / host URL from Kunaal
+    - name: Production Postgres + MinIO
+      available: false
+      needs_credentials: true
+      credential: Dispatch prod credentials
+    - name: Gmail Dispatch threads
+      available: true
+      needs_credentials: false
+    - name: Stripe (Dispatch)
+      available: false
+      needs_credentials: true
+      detail: No Dispatch-labelled Stripe mail found in the sampled search.
+    metrics:
+    - metric: purchase_orders_in_prod
+      value: 48
+      unit: count
+      note: Point-in-time on 2026-05-01 after T2/T3 deploy. Not refreshed.
+      source: https://github.com/kc-vaultik/dispatch/commit/c8e1e5c9934c911331b4dcd5e0f1f5dd095b9640
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_commit_message
+      confidence: '0.7'
+    - metric: po_drafts_in_prod
+      value: 37
+      unit: count
+      note: Same 2026-05-01 snapshot.
+      source: https://github.com/kc-vaultik/dispatch/commit/c8e1e5c9934c911331b4dcd5e0f1f5dd095b9640
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_commit_message
+      confidence: '0.7'
+    - metric: paying_tenants
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: not_found
+      confidence: null
+  cadence: 'off'
+- name: ALOT!
+  slug: alot
+  venture_type: marketplace
+  kind: marketplace
+  bucket: null
+  stage: validate
+  stage_inferred: true
+  status: hold
+  status_note: Code and legal work existed in Feb–Apr 2026; production Supabase project was paused for
+    inactivity on 2026-03-22/23; no later product commits found.
+  thesis: Marketplace for time-bounded collectible Lot Rooms with provably fair draws and a closed-loop
+    credit economy.
+  include_in_portfolio: 'no'
+  include_in_portfolio_reason: README lists Project Owner as Pietro Novelli (2026-01-05). Repo is on kc-vaultik.
+    IP contribution thread with Pietro exists 2026-04-21. Confirm ownership and whether this stays in
+    Kunaal's portfolio.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: decide keep / transfer / kill. If keep: un-pause or replace the Supabase project
+      and finish legal review before any live lots.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: no legal clearance and no un-paused production backend by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.production_backend_active
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/alot
+  urls:
+    production: null
+  discovery:
+    evidence_for_stage:
+    - 'Public repo README: base framework, legal review required before launch; Phase 1 MVP checkboxes
+      still unchecked; last framework note 2026-02-09.'
+    - 'Last meaningful commits 2026-02-09: consolidate to single production Supabase project dovhuaykpvdbzdwiahzr
+      (ALOT Platform, East US) and remove exposed service key from docs.'
+    - 'Gmail 2026-03-22/23: Supabase project alot-platform (dovhuaykpvdbzdwiahzr) paused after 7 days
+      of inactivity.'
+    - 'Gmail 2026-02-03: Pietro shared ALOT legal/platform Google Docs (TL;DR legal snapshot, platform
+      description, full mechanics).'
+    - 'Gmail 2026-04-21: Pietro thread ''ALOT — IP Contribution & Terms''.'
+    - 'GitHub 2026-02-09: secret-scanning alert on kc-vaultik/alot (follow-up commit says credentials
+      moved to gitignored secrets/).'
+    last_meaningful_commit:
+      sha: 40f5bdce17873ccae6959d06681d0b10702d035b
+      at: '2026-02-09T18:22:48-05:00'
+      message: 'chore: consolidate to single production Supabase project'
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    - name: Supabase alot-platform
+      available: false
+      needs_credentials: true
+      credential: Supabase org 'ALOT Platform'
+      detail: 'Last known state: paused 2026-03-23.'
+    - name: Stripe (ALOT)
+      available: false
+      needs_credentials: true
+      detail: Architecture calls for Stripe; no ALOT-labelled Stripe payout mail found in the sampled
+        search.
+    - name: Gmail / shared Docs
+      available: true
+      needs_credentials: false
+      detail: Legal docs were shared; Drive title search for 'ALOT' returned no files in this connector
+        pass (they may live only in Pietro's Drive).
+    metrics:
+    - metric: production_backend_active
+      value: null
+      unit: boolean
+      note: Paused as of 2026-03-23 email; current state needs Supabase login.
+      source: Gmail thread 19d1837f7c979dea (2026-03-23 01:03 UTC)
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: gmail_search
+      confidence: '0.6'
+  cadence: 'off'
+- name: ShapeX Studio
+  slug: shapex-studio
+  venture_type: other
+  kind: other
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: hold
+  thesis: AI venture studio / autonomous startup-builder platform; AI-POS (portfolio operating system)
+    is being built on branch ai-pos.
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: import this real registry, retire sample ventures, and run the operator console
+      on live units (days 31–60 hooks: eval set, verifier on every deliverable, weekly allocation).'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: AI-POS still running only on sample data with no real venture wired by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.real_ventures_loaded
+    deadline: '2027-02-04T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder (~60 days). Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/shapex-studio
+  - https://github.com/kc-vaultik/shapex-atlas-studio
+  urls:
+    production: null
+    pr: https://github.com/kc-vaultik/shapex-studio/pull/2
+  discovery:
+    evidence_for_stage:
+    - 'Public repo description: ShapeX AI Venture Studio — autonomous startup builder with real-time AI
+      agent orchestration.'
+    - Default-branch last meaningful commit 2026-02-08 (docs master implementation guide). shapex-atlas-studio
+      last GitHub updated_at 2026-07-01 (commit not re-fetched).
+    - 'AI-POS days 1–30 + operator console are on branch ai-pos / PR #2, last push 2026-12-06 4:22 PM
+      America/New_York.'
+    - 'Gmail 2025-11-21: Kunaal sent Pietro a ''ShapeX_Fund_I'' message (fund concept; no further status
+      found in this pass).'
+    - Inbound 2026-06-17 AgentRQ email referenced real-time agent orchestration in shapex-studio (external
+      notice, not a customer contract).
+    last_meaningful_commit:
+      default_branch_at: '2026-02-08T12:44:24-05:00'
+      ai_pos_branch: 'PR #2 activity 2026-12-06 afternoon America/New_York'
+    related_repos_stale_or_unclear:
+    - kc-vaultik/shapex-atlas-studio (private, updated_at 2026-07-01, no description)
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    - name: AI-POS local/console
+      available: true
+      needs_credentials: true
+      credential: AIPOS_API_KEY + local/hosted Postgres
+      detail: Runs locally today on sample fixtures, not this registry.
+    - name: Gmail ShapeX threads
+      available: true
+      needs_credentials: false
+    metrics: []
+  cadence: 'off'
+- name: Options swing paper engine
+  slug: options-engine
+  venture_type: trading_experiment
+  kind: trading_experiment
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: hold
+  thesis: Autonomous short-swing options paper-trading engine (XSP put credit spreads only). Paper only;
+    live-order adapter is a stub.
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: keep the daily paper run-day healthy on MODELED (then REAL quotes if approved),
+      without treating MODELED P&L as edge, and decide whether this stays separate from ShapeX AutoTrader.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: daily run-day not operating, or operator decides the experiment is not worth
+      hours, by the deadline'
+    measurement:
+      method: ops_pass
+      ledger_selector: metrics.runday_ops_pass
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos: []
+  local_paths:
+  - /workspace/options-engine
+  - /workspace/options-engine-dev
+  - /workspace/options-engine-rm
+  - /workspace/options-paper-engine
+  - /workspace/options-qa
+  - /workspace/options-swing-review
+  - /workspace/qa
+  - /workspace/risk-audit
+  - /workspace/risk-pending
+  urls: {}
+  discovery:
+    evidence_for_stage:
+    - 'Local git repo at /workspace/options-engine has no GitHub remote. HEAD 233f1f2 (2026-12-04): trial
+      log hash chain.'
+    - Live home reports/live has daily reports for 2026-12-02, 2026-12-03, 2026-12-04. Last run-day 2026-12-04
+      4:54 PM America/New_York, ops PASS, data_regime=MODELED, counts_toward_edge=false.
+    - 'README: data regime SYNTHETIC/MODELED; every report stamped no edge/P&L claims unless REAL quotes.
+      Canonical schedule weekdays 4:45 PM ET.'
+    - Teammate agents on this box have been running QA and risk-audit workstreams against the same engine.
+    - Distinct from kc-vaultik/shapex-autotrader (funding-carry / perps / Kalshi research).
+    last_meaningful_commit:
+      sha: 233f1f2
+      at: '2026-12-04'
+      message: 'trial log: tracked snapshot + gitignored runtime file as ONE hash chain'
+    data_sources:
+    - name: Paper-trade logs (local)
+      available: true
+      needs_credentials: false
+      detail: /workspace/options-engine/reports/live/{ledger,broker_fills,decisions,daily} and trial_log/trial_log.jsonl
+    - name: Risk state
+      available: true
+      needs_credentials: false
+      detail: /workspace/options-engine/state/risk (kill switch, breaker, equity history)
+    - name: GitHub
+      available: false
+      needs_credentials: false
+      detail: No remote; not in kc-vaultik as a named repo.
+    - name: yfinance closes cache
+      available: true
+      needs_credentials: false
+      detail: data_cache/yf_closes.csv; option chains remain MODELED.
+    - name: Broker / live trading
+      available: false
+      needs_credentials: true
+      detail: Intentionally stubbed; AI-POS v1 also denies live_trade tools.
+    metrics:
+    - metric: paper_equity
+      value: '99868.60'
+      unit: USD
+      note: MODELED marks, mid equity, does NOT count toward edge. Starting equity appears 100000. As
+        of daily report 2026-12-04.
+      source: /workspace/options-engine/reports/live/daily/2026-12-04.md
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: local_file_read
+      confidence: '0.9'
+      counts_toward_edge: false
+      data_regime: MODELED
+    - metric: paper_cumulative_pnl
+      value: '-131.40'
+      unit: USD
+      note: Same MODELED daily report; realized gross 0.00, unrealized -128.00, fees cum 3.40.
+      source: /workspace/options-engine/reports/live/daily/2026-12-04.md
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: local_file_read
+      confidence: '0.9'
+      counts_toward_edge: false
+      data_regime: MODELED
+    - metric: open_spreads
+      value: 1
+      unit: count
+      note: Open max loss $934.00 (0.94% of equity) on the same report.
+      source: /workspace/options-engine/reports/live/daily/2026-12-04.md
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: local_file_read
+      confidence: '0.9'
+      counts_toward_edge: false
+      data_regime: MODELED
+    - metric: runday_days_in_trial_log
+      value: 4
+      unit: count
+      note: trial_log seq 25 outcome counters.days=4 as of 2026-12-04.
+      source: /workspace/options-engine/trial_log/trial_log.jsonl
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: local_file_read
+      confidence: '0.9'
+  cadence: 'off'
+- name: ShapeX AutoTrader
+  slug: shapex-autotrader
+  venture_type: trading_experiment
+  kind: trading_experiment
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: active
+  thesis: 'Private ShapeX trading stack: paper funding-carry watcher (Windows install late Nov / 2026-12-01)
+    plus research paths (perps, Kalshi quote engine).'
+  include_in_portfolio: 'yes'
+  include_in_portfolio_reason: Ask whether this should be merged with the options paper engine or kept
+    as a second trading experiment.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: keep the paper funding watcher running with a 7+ day paper track before any
+      return % is treated as meaningful, and keep live trading off.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: watcher not running or no reviewed paper track by the deadline'
+    measurement:
+      method: ops_pass
+      ledger_selector: metrics.funding_watcher_alive
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/shapex-autotrader
+  urls:
+    production: null
+  discovery:
+    evidence_for_stage:
+    - 'Last meaningful commits 2026-12-01: paper funding-carry watcher + historical returns table (read-only);
+      Windows non-admin install trigger; ''show ann. % only after 7 days of paper''.'
+    - Repo root has no README.md; layout is docs/, research/, scripts/, shapex_export/, tests/.
+    - 'Gmail: multiple Python CI failures on branches including claude/autotrader-stack-review, audit/2026-09-12,
+      and claude/kalshi-quote-engine (late Nov 2026).'
+    - Vercel 2026-11-29 offered to import research/perps as a project (not evidence it was deployed).
+    last_meaningful_commit:
+      sha: 874899d9b3f38b0ea5115c4df4ef535c4abfd715
+      at: '2026-12-01T18:13:02-05:00'
+      message: 'Funding watcher: non-admin install trigger + start-up/heartbeat logging (#3)'
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    - name: Windows paper watcher logs
+      available: false
+      needs_credentials: true
+      credential: Access to the Windows machine / logs/watcher.log
+    - name: Paper trade / funding logs in-repo
+      available: true
+      needs_credentials: false
+      detail: Need a follow-up read of research/ and any gitignored runtime logs; not opened in this pass.
+    - name: Exchange / broker APIs
+      available: false
+      needs_credentials: true
+      detail: Live trading should stay off (AI-POS v1 denies live_trade).
+    metrics: []
+  cadence: daily
+- name: BitLoop
+  slug: bitloop
+  venture_type: research
+  kind: research
+  bucket: null
+  stage: validate
+  stage_inferred: true
+  status: hold
+  thesis: Pre-registered experiments on ternary and spiking recursive reasoning cores (research, not a
+    shipped product).
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: finish the pre-registered experiment stages and write a go/no-go on whether
+      a product or paper is warranted.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: no further pre-registered result committed and no written go/no-go by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.experiment_go_nogo_written
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/bitloop
+  urls:
+    kaggle: Kaggle notebooks 'BitLoop Stage A2' and 'BitLoop Stage A3' (URLs not copied from notification
+      mail)
+  discovery:
+    evidence_for_stage:
+    - Public repo; last commits 2026-11-21–22 (Stage A2 summaries, Stage A3 bit-width ladder).
+    - 'Gmail from Kaggle 2026-11-21 and 2026-11-23: notebooks ''BitLoop Stage A2'' and ''BitLoop Stage
+      A3'' finished.'
+    - Commit messages report accuracy figures from single-seed exploratory runs (see metrics; not product
+      KPIs).
+    last_meaningful_commit:
+      sha: 13dfd5db88067cae1d17a89bf7ff8d12e25b8a27
+      at: '2026-11-22T14:26:51-05:00'
+      message: 'Stage A3: bit-width ladder, warm starts and quantization ramp'
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    - name: Kaggle notebooks
+      available: false
+      needs_credentials: true
+      credential: Kaggle account
+    - name: ARM server experiment host
+      available: false
+      needs_credentials: true
+      detail: Mentioned in the 2026-11-21 A2 6x6 commit.
+    - name: NVIDIA Cloud
+      available: false
+      needs_credentials: true
+      detail: Welcome mail 2026-04-03 exists; not tied with evidence to BitLoop specifically.
+    metrics:
+    - metric: a2_6x6_fp_latent_ternary_answer_acc_k4
+      value: '88.0'
+      unit: percent
+      note: One seed. Vs 88.6% all-full-precision split; reverse (ternary latent, fp answer) 50.9%. Exploratory.
+      source: https://github.com/kc-vaultik/bitloop/commit/20e37ca6505b3d9e5cbe01142891a9befa88a231
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_commit_message
+      confidence: '0.8'
+    - metric: a2_9x9_full_precision_acc
+      value: '71.6'
+      unit: percent
+      note: Kaggle, one seed, rating-0 puzzles, batch 256. Mixed arms did not come within 35 points. fp_deep
+        job had no result.
+      source: https://github.com/kc-vaultik/bitloop/commit/cb14c7006216e6d116af1feea948e22a996da16e
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: github_commit_message
+      confidence: '0.8'
+  cadence: 'off'
+- name: Earthling Labs
+  slug: earthling-labs
+  venture_type: saas
+  kind: saas
+  bucket: null
+  stage: idea
+  stage_inferred: true
+  status: hold
+  thesis: 'PROPOSED offer (draft GTM, 2026-10-27): sell buyer-paid, contributor-approved ''Approved Answers''
+    from verified EU SaaS GTM practitioners.'
+  include_in_portfolio: 'no'
+  include_in_portfolio_reason: Exists only as a draft PR for co-founder (Pietro) review. No product repo.
+    Confirm it is a Kunaal micro-venture vs a Vaultik-adjacent idea.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: Pietro/Kunaal go or no-go on the GTM memo, or archive the idea.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: no go decision and no paid-pilot attempt by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.paid_pilots
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/my-project-ideas/pull/4
+  urls: {}
+  discovery:
+    evidence_for_stage:
+    - 'Draft PR #4 (open, 2026-10-27) ''Add Earthling Labs GTM decision package'' on my-project-ideas.
+      Not merged. Main branch of that repo is only a blank ideas template.'
+    - 'Decision in the PR body: sell Approved Answers to SaaS vendors, VC platform teams and boutique
+      consultancies; consumer headline paused. All prices are hypotheses.'
+    last_meaningful_commit: null
+    data_sources:
+    - name: GitHub draft PR
+      available: true
+      needs_credentials: false
+      detail: https://github.com/kc-vaultik/my-project-ideas/pull/4
+    - name: Drive / Gmail Earthling files
+      available: false
+      needs_credentials: false
+      detail: Title/full-text Drive search and a targeted Gmail search did not surface Earthling Labs
+        files in this pass.
+    metrics:
+    - metric: paid_pilots
+      value: null
+      unit: count
+      source: null
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: not_found
+      confidence: null
+  cadence: 'off'
+- name: Autonomous bug-bounty stack
+  slug: bug-bounty-stack
+  venture_type: other
+  kind: other
+  bucket: null
+  stage: idea
+  stage_inferred: true
+  status: hold
+  thesis: Blueprint for a validation-first, authorized-testing bug-bounty system; revenue layer is specified,
+    not implemented. Human approval required before every submission.
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: keep as an idea or formally archive; do not treat as a live venture until the
+      pre-build checklist is done.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: still design-only with no authorized-program admission by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.authorized_programs_admitted
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/my-project-ideas/pull/5
+  urls: {}
+  discovery:
+    evidence_for_stage:
+    - 'Draft PR #5 (open, created 2026-11-29, updated 2026-11-29 12:34 PM America/New_York). Design +
+      vendored Claude-BugHunter reference; revenue layer not implemented.'
+    last_meaningful_commit: null
+    data_sources:
+    - name: GitHub draft PR
+      available: true
+      needs_credentials: false
+    - name: HackerOne / Bugcrowd accounts
+      available: false
+      needs_credentials: true
+      detail: Not evidenced as connected.
+    metrics: []
+  cadence: 'off'
+- name: Elemental AI Stack (EAS)
+  slug: elemental-ai-stack
+  venture_type: research
+  kind: research
+  bucket: null
+  stage: idea
+  stage_inferred: true
+  status: hold
+  thesis: Private draft of Elemental AI Stack (EAS) v0.1 Layer-Contract Specification.
+  include_in_portfolio: 'no'
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: decide if EAS is a publishable spec, a product, or a note, and set a review
+      date.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: still a private draft with no review decision by the deadline'
+    measurement:
+      method: binary
+      ledger_selector: metrics.spec_review_decision
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/elemental-ai-stack-private
+  urls: {}
+  discovery:
+    evidence_for_stage:
+    - 'Repo created and v0.1 spec committed 2026-12-06 7:14–7:15 PM America/New_York. Description: private
+      draft.'
+    last_meaningful_commit:
+      sha: bcd9957fd9f93b056371265cdf10148f88e50b0a
+      at: '2026-12-06T19:15:02-05:00'
+      message: Add v0.1 Layer-Contract Specification (private draft)
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    metrics: []
+  cadence: 'off'
+- name: Razer Control
+  slug: razer-control
+  venture_type: internal_tool
+  kind: internal_tool
+  bucket: null
+  stage: build
+  stage_inferred: true
+  status: hold
+  thesis: Telegram-based AI assistant for remote Windows laptop control (personal/internal tool).
+  include_in_portfolio: 'no'
+  include_in_portfolio_reason: Looks like a personal automation tool, not a micro-venture. Last meaningful
+    commit 2026-02-06.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED: confirm keep-as-tool vs archive; do not allocate a cash budget unless it becomes
+      a product.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: 'PROPOSED: no use and no further commits by the deadline, then archive'
+    measurement:
+      method: binary
+      ledger_selector: metrics.still_in_use
+    deadline: '2027-03-06T00:00:00-05:00'
+    deadline_note: PROPOSED placeholder. Kunaal must set the real date.
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/razer-control
+  urls: {}
+  discovery:
+    evidence_for_stage:
+    - Private repo; last meaningful commits 2026-02-04 (Week 4 features) and 2026-02-06 (Cursor integration
+      docs).
+    last_meaningful_commit:
+      sha: a408c43cd3a62770edef8bf654dca8218ba3f7c2
+      at: '2026-02-05T21:38:15-05:00'
+      message: Add comprehensive Cursor IDE integration documentation
+    data_sources:
+    - name: GitHub activity
+      available: true
+      needs_credentials: false
+    metrics: []
+  cadence: 'off'
+- name: Vaultik (Mintouge Ltd)
+  slug: vaultik
+  venture_type: saas
+  kind: saas
+  bucket: null
+  stage: scale
+  stage_inferred: true
+  status: hold
+  classification: employer_primary_company
+  thesis: AI authentication and valuation infrastructure for high-value assets (watches and jewelry).
+    Employer / co-founded company, legal entity Mintouge Ltd — not a one-operator micro-venture.
+  include_in_portfolio: 'no'
+  include_in_portfolio_reason: Kunaal works at Vaultik and this is the primary company. Include in AI-POS
+    only if he wants the OS to oversee employer work as well as the personal micro-venture portfolio.
+  budgets:
+    usd: 0
+    cash_cents: 0
+    operator_hours: 0
+    tokens: 0
+  goal:
+    statement: 'PROPOSED (only if included): treat Vaultik as a core unit with live revenue and pipeline
+      wired from Stripe + the outreach tracker, without mixing its books into micro-venture cash caps.'
+    proposed: true
+  kill_criterion:
+    proposed: true
+    threshold: null
+    threshold_note: No kill criterion proposed for the employer company.
+    measurement: null
+    deadline: null
+    owner_role: operator
+  repos:
+  - https://github.com/kc-vaultik/vaultikauth
+  - https://github.com/kc-vaultik/vaultikauth-uat
+  - https://github.com/kc-vaultik/vaultikauth-v1.2
+  - https://github.com/kc-vaultik/vaultikauth-ac94ae9b
+  - https://github.com/kc-vaultik/vaultikauth-5addd23f
+  - https://github.com/kc-vaultik/vaultik-cis
+  - https://github.com/kc-vaultik/vaultik-issue-triager
+  - https://github.com/kc-vaultik/vaultikai-companion
+  - https://github.com/kc-vaultik/collect-app-ios
+  urls:
+    company: https://vaultik.com
+    product_homepages:
+    - https://vaultikauth.vercel.app
+    - https://yor-beta.vercel.app
+    - https://dist-uat-nu.vercel.app
+    pipeline_page: https://cursor.com/canvas/store-a9c36da7-53a3-4240-a041-1f986d6d28ae/2f406abc-c65a-4ed7-bbc7-f0c652005b18
+    revenue_dashboard_page: https://cursor.com/canvas/store-a9c36da7-53a3-4240-a041-1f986d6d28ae/b4d871e3-7f5e-4589-b3e4-1cdb7fe551f5
+  discovery:
+    evidence_for_stage:
+    - Public company vaultik.com; Gmail account used for discovery is kunaal@vaultik.com.
+    - Ongoing Stripe payout emails for Mintouge Ltd (see incomplete sample in metrics). Nov 2026 tax invoice
+      email 2026-12-05.
+    - Chubb payment-widget security change thread (Kunaal + Matteo + Pietro), Nov–Dec 2026, PROD release
+      planned night of 2026-12-08.
+    - 'Drive (recent): outreach tracker (3 Dec 2026, owner Matteo), Vaultik clients-and-partners master
+      (Aug 2026 file), BAO key terms Aug 2026, investor deck Oct 2026, cash-flow and forecast workbooks,
+      diligence register, signed CLN packages, IP assignments.'
+    - 'Local /workspace/vaultik-pipeline: NYC watch & jewelry sales-intelligence pipeline, leads CSVs
+      dated 2026-12-06, learning loop.'
+    - 'vaultikauth last meaningful commit found 2026-02-21 (enterprise frontend redesign / Canonical Platform).
+      Other product repos last updated_at: vaultik-cis 2026-04-15, collect-app-ios 2026-07-01, issue-triager
+      2026-01-17, companion 2026-01-04, vaultikauth-5addd23f archived. Confirm which of these are still
+      live product vs dead forks.'
+    - 'Gmail: Stripe webhook delivery issues [test mode] for https://snuvepkwbqqbuwzmlabz.supabase.co
+      on 2026-11-29 (test-mode only).'
+    last_meaningful_commit:
+      vaultikauth: '2026-02-21T17:51:09-05:00 ecc6271 feat: enterprise frontend redesign and webhook delivery'
+      note: Company ops continue in email/Drive after these product-repo dates.
+    data_sources:
+    - name: Stripe (Mintouge Ltd)
+      available: true
+      needs_credentials: true
+      credential: Stripe Dashboard for Mintouge Ltd
+      detail: Payout notification emails are visible in Gmail but are an incomplete sample, not a revenue
+        total.
+    - name: Gmail (kunaal@vaultik.com)
+      available: true
+      needs_credentials: false
+      detail: 56,304 messages in the connected account.
+    - name: Google Drive Vaultik data room / financials / clients
+      available: true
+      needs_credentials: false
+      detail: Readable via the Drive connector; full financial figures were not extracted in this pass
+        to avoid inventing or partially summing books. Sources listed rather than transcribed.
+    - name: Outreach tracker spreadsheet
+      available: true
+      needs_credentials: false
+      detail: https://docs.google.com/spreadsheets/d/13KaDGgoVIJgwG4z4V9ilV0yGI18IC3fUDLqkBEgLOlk
+    - name: Clients and partners master
+      available: true
+      needs_credentials: false
+      detail: https://docs.google.com/spreadsheets/d/1d4gASECo88BStufmsDbL6yQXuA_vHhfB9VpC0XXZq-Y
+    - name: Local vaultik-pipeline CSVs
+      available: true
+      needs_credentials: false
+      detail: /workspace/vaultik-pipeline/{leads_master,leads_batch_2026-12-06,outcomes,pipeline}.csv
+    - name: Vercel vaultikauth / UAT
+      available: false
+      needs_credentials: true
+      credential: Vercel (kunaal-6012)
+    - name: Supabase vaultikauth (ivezrhvlgaamgkoonrsg and test snuvepkwbqqbuwzmlabz)
+      available: false
+      needs_credentials: true
+      credential: Supabase
+    metrics:
+    - metric: stripe_payouts_observed_sample_eur
+      value: null
+      unit: EUR
+      note: 'Incomplete Gmail sample of Mintouge Ltd payout notices, NOT a total and NOT summed as revenue.
+        Observed subjects: 2026-12-04 €112.62; 2026-12-03 €11.98; 2026-12-01 €16.93; 2026-11-27 €15.46;
+        2026-11-25 €303.20; 2026-11-24 €17.04; 2026-11-23 €484.96; 2026-11-20 €11.69; 2026-11-18 €1,689.79
+        (dates are Stripe email times, UTC morning = late prior evening / early morning America/New_York).
+        Need Stripe Dashboard for a complete figure.'
+      source: Gmail from:notifications@stripe.com to kunaal@vaultik.com
+      fetched_at: '2026-12-06T21:24:00-05:00'
+      method: gmail_search_sample
+      confidence: '0.4'
+  cadence: 'off'

@@ -34,6 +34,8 @@ services:
       AIPOS_API_KEY: dev-local-key
       AIPOS_ENV: dev
       AIPOS_FAKE_LLM: "1"
+      AIPOS_SEED_DEMO: "0"
+      AIPOS_REGISTRY_FILE: ventures.yaml
       AIPOS_RUN_INLINE: "0"
       AIPOS_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
       AIPOS_TRACE_FILE: /tmp/aipos-traces.jsonl
@@ -76,6 +78,8 @@ services:
       AIPOS_API_KEY: dev-local-key
       AIPOS_ENV: dev
       AIPOS_FAKE_LLM: "1"
+      AIPOS_SEED_DEMO: "0"
+      AIPOS_REGISTRY_FILE: ventures.yaml
       AIPOS_RUN_INLINE: "0"
       AIPOS_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
       AIPOS_TRACE_FILE: /tmp/aipos-traces.jsonl

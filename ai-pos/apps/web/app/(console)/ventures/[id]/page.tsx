@@ -1,5 +1,5 @@
 import { Alerts, BudgetBar, Health, Pill, when } from "@/components/bits";
-import { BudgetForm, DirectiveForm, GoalForm, PauseToggle, PriorityForm, ProposalButtons } from "@/components/actions";
+import { BudgetForm, CadenceForm, ConfirmDraft, DirectiveForm, GoalForm, PauseToggle, PriorityForm, ProposalButtons } from "@/components/actions";
 import { aipos } from "@/lib/aipos";
 import type { Unit } from "@/lib/types";
 
@@ -19,13 +19,22 @@ export default async function VenturePage({ params }: { params: Promise<{ id: st
           <Pill>{unit.status}</Pill>
         </div>
         <p className="mt-2 text-sm text-muted">
-          {unit.venture_type} · {unit.bucket}
+          {unit.venture_type} · {unit.bucket || "bucket unset"} · {unit.slug || "no slug"} · {unit.loops ? `${unit.cadence} loop` : "loop off"}
         </p>
       </header>
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-line bg-card p-5">
           <h2 className="text-lg">Goal</h2>
+          {unit.goal_draft?.proposed ? (
+            <div className="mt-3 rounded-md border border-line p-3 text-sm">
+              <p className="font-mono text-xs uppercase tracking-wide text-muted">Proposed, not confirmed</p>
+              <p className="mt-2">{unit.goal_draft.text}</p>
+              <div className="mt-3">
+                <ConfirmDraft ventureId={unit.id} kind="goal" />
+              </div>
+            </div>
+          ) : null}
           <div className="mt-3">
             <GoalForm ventureId={unit.id} thesis={unit.thesis} />
           </div>
@@ -35,6 +44,7 @@ export default async function VenturePage({ params }: { params: Promise<{ id: st
           <div className="flex flex-wrap items-center gap-4">
             <PauseToggle ventureId={unit.id} status={unit.status} />
             <PriorityForm ventureId={unit.id} priority={unit.priority} />
+            <CadenceForm ventureId={unit.id} cadence={unit.cadence} />
           </div>
           <Alerts alerts={unit.alerts} />
         </div>
@@ -76,6 +86,7 @@ export default async function VenturePage({ params }: { params: Promise<{ id: st
               <th>Measurement</th>
               <th>Date</th>
               <th>Owner</th>
+              <th>Status</th>
               <th>Days</th>
             </tr>
           </thead>
@@ -89,11 +100,35 @@ export default async function VenturePage({ params }: { params: Promise<{ id: st
                 </td>
                 <td className="pr-3 font-mono text-xs">{when(row.deadline)}</td>
                 <td className="pr-3">{row.owner_role}</td>
+                <td className="pr-3">
+                  {row.status}
+                  {row.status === "proposed" ? (
+                    <div className="mt-1">
+                      <ConfirmDraft ventureId={unit.id} kind="kill" criterionId={row.id} />
+                    </div>
+                  ) : null}
+                </td>
                 <td className="font-mono">{row.days_remaining}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rounded-xl border border-line bg-card p-5">
+        <h2 className="text-lg">Connectors</h2>
+        {unit.connectors.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">No connector run yet. The daily loop writes one when this unit is active.</p>
+        ) : (
+          <ul className="mt-3 space-y-2 text-sm">
+            {unit.connectors.map((row) => (
+              <li key={row.connector} className="border-b border-line pb-2">
+                <span className="font-mono">{row.connector}</span> · {row.status}
+                <span className="block text-muted">{row.detail}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-xl border border-line bg-card p-5">

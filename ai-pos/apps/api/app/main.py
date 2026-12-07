@@ -1,5 +1,7 @@
 """FastAPI control plane. The worker runs graphs; this process records intent and resumes interrupts."""
 
+import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -12,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from aipos.autonomy.scheduler import run_due
 from aipos.console import Console
 from aipos.errors import DomainError
 from aipos.portfolio import Portfolio
@@ -79,14 +82,49 @@ class ProposalBody(BaseModel):
     reason: str = Field(min_length=1)
 
 
+class RegistryBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    yaml: str = Field(min_length=1)
+
+
+class AddUnitBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    slug: str = Field(min_length=1, max_length=120)
+    venture_type: str = Field(min_length=1)
+    thesis: str = Field(min_length=1)
+
+
+class CadenceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cadence: Literal["daily", "weekly", "off"]
+
+
+logger = logging.getLogger("aipos.api")
+
+
+async def _schedule_loop(runtime: AppRuntime) -> None:
+    while True:
+        try:
+            await run_due(runtime)
+        except Exception:
+            logger.exception("schedule loop failed")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runtime = await AppRuntime.open()
     app.state.runtime = runtime
     app.state.portfolio = Portfolio(runtime)
+    task = asyncio.create_task(_schedule_loop(runtime))
     try:
         yield
     finally:
+        task.cancel()
         await runtime.aclose()
 
 
@@ -294,6 +332,33 @@ async def adjust_budget(
 @app.post("/ventures/{venture_id}/proposals", status_code=202)
 async def propose(venture_id: UUID, body: ProposalBody, request: Request) -> dict[str, Any]:
     return await console(request).propose(venture_id, body.action, body.reason)
+
+
+@app.post("/registry/import")
+async def import_registry_route(body: RegistryBody, request: Request) -> dict[str, Any]:
+    return await console(request).import_registry_text(body.yaml)
+
+
+@app.post("/registry/ventures", status_code=201)
+async def add_unit(body: AddUnitBody, request: Request) -> dict[str, Any]:
+    return await console(request).add_unit(
+        name=body.name, slug=body.slug, venture_type=body.venture_type, thesis=body.thesis
+    )
+
+
+@app.post("/ventures/{venture_id}/cadence")
+async def set_cadence(venture_id: UUID, body: CadenceBody, request: Request) -> dict[str, Any]:
+    return await console(request).set_cadence(venture_id, body.cadence)
+
+
+@app.post("/ventures/{venture_id}/kill-criteria/{criterion_id}/confirm")
+async def confirm_kill(venture_id: UUID, criterion_id: UUID, request: Request) -> dict[str, Any]:
+    return await console(request).confirm_kill(venture_id, criterion_id)
+
+
+@app.post("/ventures/{venture_id}/goal-draft/confirm")
+async def confirm_goal(venture_id: UUID, request: Request) -> dict[str, Any]:
+    return await console(request).confirm_goal(venture_id)
 
 
 async def _with_datetimes(payload: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:

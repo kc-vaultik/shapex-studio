@@ -196,8 +196,9 @@ def allocate_week(
 
 
 async def load_feasible_set(
-    session: AsyncSession, venture_id: UUID, stage: str, bucket: str
+    session: AsyncSession, venture_id: UUID, stage: str, bucket: str | None
 ) -> FeasibleSet:
+    bucket = bucket or ""
     rows = list(
         (
             await session.execute(

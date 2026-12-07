@@ -36,6 +36,16 @@ Replan of an acknowledged item is also rejected (`ALREADY_DONE`). Acknowledgemen
 
 The race test locks the venture **account** cap with `SELECT … FOR UPDATE`. Stage and bucket caps are applied by the feasible-set computer at enqueue and weekly-plan time, which is a tighter ceiling than the raw account for an `idea` in `experiment`.
 
+## Active portfolio and zero cash caps
+
+The owner corrected the portfolio after discovery. Autonomous loops run only for Nyumba (`nyumba`) and ShapeX AutoTrader (`shapex-autotrader`). Options swing paper engine, ALOT, BitLoop, and every other discovered unit are `status: hold` with `cadence: off`. A third autonomous venture is not invented in `ventures.yaml`; the console and the importer can add one later.
+
+Every monthly cash cap is the explicit number `0`, including where discovery had `null`. Null meant unset. Unset is stored as zero so a spend cannot slip through a missing cap. Raising a cap is a `raise_budget` interrupt. Re-import does not overwrite a cap the operator already changed.
+
+Discovery left `bucket: null` on every unit. The column is nullable. The feasible set treats a missing bucket as no bucket room, which at a $0 cash cap is the same ceiling. Stages in the file are still the discovery inference (`stage_inferred: true` is kept on the venture). Proposed goals and kill criteria are stored as drafts (`goal_draft`, `KillCriterion.status = proposed`) and are not evaluated until the operator confirms them.
+
+A gated work item with a zero estimate skips the builder and opens `interrupt()` directly. That is the path for a cap change, kill, or scale while the cash cap is still zero. A positive estimate against a zero cap returns 409 `BUDGET_EXCEEDED`.
+
 ## Research node
 
 The read-only research node returns ledger claim ids through `ledger.read`. It does not call an LLM and it cannot register spend or send tools. A scripted research model remains available for a later hook; v1 does not invent metrics.

@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aipos.budgets.service import audit
 from aipos.errors import DomainError
 from aipos.gateway.policy import AgentIdentity, VentureContext, usd_estimate
 from aipos.ledger.orm import (
@@ -21,6 +22,7 @@ from aipos.ledger.orm import (
     AuditEvent,
     BudgetAccount,
     CompletionReceipt,
+    ConnectorRun,
     CostEvent,
     HandoffEvent,
     KillCriterion,
@@ -31,6 +33,7 @@ from aipos.ledger.orm import (
 )
 from aipos.ledger.seed import OPERATOR_ID
 from aipos.portfolio import Portfolio
+from aipos.registry.importer import import_registry, parse_registry
 from aipos.runtime import AppRuntime
 from contracts.enums import LEGAL_STAGE_TRANSITIONS
 from contracts.work import WorkItemCreate
@@ -132,6 +135,30 @@ class Console:
                     )
                 ).scalars()
             )
+            drafts = list(
+                (
+                    await session.execute(
+                        select(SharedMemoryItem)
+                        .where(
+                            SharedMemoryItem.venture_id == venture.id,
+                            SharedMemoryItem.kind == "goal_draft",
+                        )
+                        .order_by(SharedMemoryItem.created_at.desc())
+                    )
+                ).scalars()
+            )
+            connector_rows = list(
+                (
+                    await session.execute(
+                        select(ConnectorRun)
+                        .where(ConnectorRun.venture_id == venture.id)
+                        .order_by(ConnectorRun.created_at.desc())
+                    )
+                ).scalars()
+            )
+            latest_connectors: dict[str, ConnectorRun] = {}
+            for row in connector_rows:
+                latest_connectors.setdefault(row.connector, row)
             directives = list(
                 (
                     await session.execute(
@@ -169,6 +196,8 @@ class Console:
                 for item in directives
             ],
             "legal_proposals": proposals,
+            "goal_draft": _goal_draft(drafts),
+            "connectors": [_connector(row) for row in latest_connectors.values()],
         }
 
     async def approvals(self) -> list[dict[str, Any]]:
@@ -339,8 +368,8 @@ class Console:
             venture_id,
             WorkItemCreate(
                 objective=f"Adjust {kind} cap to {new_cap}: {reason.strip()}",
-                estimated_usd=Decimal("0.05"),
-                estimated_tokens=200,
+                estimated_usd=Decimal("0"),
+                estimated_tokens=0,
                 public_acceptance_criteria=["cap change matches the operator request"],
                 proposed_action="raise_budget",
                 action_args={
@@ -375,8 +404,8 @@ class Console:
             venture_id,
             WorkItemCreate(
                 objective=reason.strip(),
-                estimated_usd=Decimal("0.05"),
-                estimated_tokens=200,
+                estimated_usd=Decimal("0"),
+                estimated_tokens=0,
                 public_acceptance_criteria=["proposal matches the pre-registered stage gate"],
                 proposed_action=action,
                 action_args={"reason": reason.strip(), "usd": "0"},
@@ -403,7 +432,7 @@ class Console:
                         venture_id=venture.id,
                         stage=venture.stage,
                         venture_type=venture.venture_type,
-                        bucket=venture.bucket,
+                        bucket=venture.bucket or "",
                     ),
                     tool_name=tool_name,
                     args=args,
@@ -420,6 +449,135 @@ class Console:
                 details=result,
             )
         return {"status": "ok", "tool": tool_name, "output": result["output"]}
+
+    async def import_registry_text(self, yaml_text: str) -> dict[str, Any]:
+        document = parse_registry(yaml_text)
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                result = await import_registry(session, document)
+                await audit(
+                    session,
+                    "import_registry",
+                    actor="operator",
+                    payload={"created": result["created"], "updated": result["updated"]},
+                )
+        return result
+
+    async def add_unit(
+        self, *, name: str, slug: str, venture_type: str, thesis: str
+    ) -> dict[str, Any]:
+        document = {
+            "schema_version": 1,
+            "ventures": [
+                {
+                    "name": name,
+                    "slug": slug,
+                    "venture_type": venture_type,
+                    "thesis": thesis,
+                    "bucket": None,
+                    "stage": "idea",
+                    "status": "hold",
+                    "cadence": "off",
+                    "budgets": {
+                        "usd": 0,
+                        "cash_cents": 0,
+                        "operator_hours": 0,
+                        "tokens": 0,
+                    },
+                }
+            ],
+        }
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                result = await import_registry(session, document)
+                await audit(
+                    session,
+                    "add_unit",
+                    actor="operator",
+                    payload={"slug": slug.strip(), "created": result["created"]},
+                )
+        return result
+
+    async def set_cadence(self, venture_id: UUID, cadence: str) -> dict[str, Any]:
+        if cadence not in {"daily", "weekly", "off"}:
+            raise DomainError(
+                "VALIDATION_ERROR", "cadence must be daily, weekly, or off", status=422
+            )
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                venture = await session.get(Venture, venture_id)
+                if venture is None:
+                    raise DomainError("VENTURE_MISSING", "venture not found", status=404)
+                previous = venture.cadence
+                venture.cadence = cadence
+                await audit(
+                    session,
+                    "set_cadence",
+                    actor="operator",
+                    venture_id=venture.id,
+                    payload={"from": previous, "to": cadence},
+                )
+        return {"ok": True, "cadence": cadence}
+
+    async def confirm_kill(self, venture_id: UUID, criterion_id: UUID) -> dict[str, Any]:
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                row = await session.get(KillCriterion, criterion_id)
+                if row is None or row.venture_id != venture_id:
+                    raise DomainError("CRITERION_MISSING", "kill criterion not found", status=404)
+                if row.status != "proposed":
+                    raise DomainError(
+                        "NOT_A_DRAFT", "only a proposed kill criterion can be confirmed", status=409
+                    )
+                row.status = "active"
+                await audit(
+                    session,
+                    "confirm_kill_criterion",
+                    actor="operator",
+                    venture_id=venture_id,
+                    payload={"criterion_id": str(criterion_id), "threshold": row.threshold},
+                )
+        return {"ok": True, "status": "active"}
+
+    async def confirm_goal(self, venture_id: UUID) -> dict[str, Any]:
+        async with self.rt.session_factory() as session:
+            draft = (
+                (
+                    await session.execute(
+                        select(SharedMemoryItem)
+                        .where(
+                            SharedMemoryItem.venture_id == venture_id,
+                            SharedMemoryItem.kind == "goal_draft",
+                        )
+                        .order_by(SharedMemoryItem.created_at.desc())
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if draft is None:
+                raise DomainError("GOAL_DRAFT_MISSING", "no proposed goal is on file", status=404)
+            draft_id = draft.id
+            text = str((draft.body or {}).get("text") or "").strip()
+        if not text:
+            raise DomainError("GOAL_DRAFT_MISSING", "the proposed goal is empty", status=422)
+        result = await self.set_goal(venture_id, text)
+        async with self.rt.session_factory() as session:
+            async with session.begin():
+                current = await session.get(SharedMemoryItem, draft_id)
+                if current is not None:
+                    body = dict(current.body or {})
+                    body["proposed"] = False
+                    body["confirmed"] = True
+                    current.body = body
+                await audit(
+                    session,
+                    "confirm_goal",
+                    actor="operator",
+                    venture_id=venture_id,
+                    payload={"text": text},
+                )
+        return result
 
     async def _card(self, session: AsyncSession, venture: Venture) -> dict[str, Any]:
         accounts = list(
@@ -463,11 +621,14 @@ class Console:
         alerts = _alerts(venture, accounts, criteria, metrics, list(works), int(pending))
         return {
             "id": str(venture.id),
+            "slug": venture.slug,
             "name": venture.name,
             "venture_type": venture.venture_type,
             "bucket": venture.bucket,
             "stage": venture.stage,
             "status": venture.status,
+            "cadence": venture.cadence,
+            "loops": venture.status == "active" and venture.cadence in {"daily", "weekly"},
             "priority": venture.priority,
             "thesis": venture.thesis,
             "health": _health(venture, alerts),
@@ -477,6 +638,26 @@ class Console:
             "alerts": alerts,
             "pending_approvals": int(pending),
         }
+
+
+def _goal_draft(rows: list[SharedMemoryItem]) -> dict[str, Any] | None:
+    if not rows:
+        return None
+    body = rows[0].body or {}
+    return {
+        "text": str(body.get("text") or ""),
+        "proposed": bool(body.get("proposed", True)),
+    }
+
+
+def _connector(row: ConnectorRun) -> dict[str, Any]:
+    return {
+        "connector": row.connector,
+        "status": row.status,
+        "detail": row.detail,
+        "fact_count": row.fact_count,
+        "created_at": _iso(row.created_at),
+    }
 
 
 def _budgets(accounts: list[BudgetAccount]) -> dict[str, dict[str, str]]:

@@ -60,11 +60,18 @@ class Venture(Base):
     id: Mapped[UUID] = _uuid()
     name: Mapped[str] = mapped_column(String(300), nullable=False)
     venture_type: Mapped[str] = mapped_column(String(64), nullable=False)
-    bucket: Mapped[str] = mapped_column(ForeignKey("strategic_buckets.name"), nullable=False)
+    bucket: Mapped[str | None] = mapped_column(ForeignKey("strategic_buckets.name"), nullable=True)
     stage: Mapped[str] = mapped_column(String(32), nullable=False, default="idea")
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     thesis: Mapped[str] = mapped_column(Text, nullable=False)
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    slug: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+    cadence: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="off", server_default="off"
+    )
+    llm_cost_cap_usd: Mapped[Decimal | None] = mapped_column(Numeric(20, 6), nullable=True)
+    connector_config: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    discovery: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
     operator_id: Mapped[UUID] = mapped_column(ForeignKey("operators.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
@@ -501,6 +508,39 @@ class PolicyDocument(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     body: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now()
+    )
+
+
+class ConnectorRun(Base):
+    __tablename__ = "connector_runs"
+
+    id: Mapped[UUID] = _uuid()
+    venture_id: Mapped[UUID] = mapped_column(ForeignKey("ventures.id"), nullable=False, index=True)
+    connector: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    fact_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now()
+    )
+
+
+class ScheduleRun(Base):
+    __tablename__ = "schedule_runs"
+    __table_args__ = (
+        UniqueConstraint("venture_id", "loop_name", "period_key", name="uq_schedule_period"),
+    )
+
+    id: Mapped[UUID] = _uuid()
+    venture_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("ventures.id"), nullable=True, index=True
+    )
+    loop_name: Mapped[str] = mapped_column(String(32), nullable=False)
+    period_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )

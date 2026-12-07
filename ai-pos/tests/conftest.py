@@ -19,6 +19,7 @@ os.environ.setdefault("AIPOS_RUN_INLINE", "1")
 os.environ.setdefault("AIPOS_TRACE_FILE", "/tmp/aipos-test-traces.jsonl")
 os.environ.setdefault("AIPOS_OTLP_ENDPOINT", "")
 os.environ["AIPOS_SEED_DEMO"] = "0"
+os.environ["AIPOS_REGISTRY_FILE"] = ""
 
 from app.main import app  # noqa: E402
 

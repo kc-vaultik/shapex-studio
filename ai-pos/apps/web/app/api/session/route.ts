@@ -15,6 +15,7 @@ export async function POST(request: Request) {
   response.cookies.set(SESSION_COOKIE, await sessionToken(expected), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.AIPOS_ENV === "prod",
     path: "/",
     maxAge: 60 * 60 * 12,
   });

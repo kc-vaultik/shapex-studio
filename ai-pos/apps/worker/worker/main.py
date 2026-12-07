@@ -7,10 +7,12 @@ This process also answers a localhost health probe so Compose can mark it health
 import asyncio
 import logging
 import os
+import time
 from uuid import uuid4
 
 from sqlalchemy import text
 
+from aipos.autonomy.scheduler import run_due
 from aipos.context import set_runtime
 from aipos.control_plane.runner import claim_next_job, start_work_item
 from aipos.runtime import AppRuntime
@@ -46,12 +48,20 @@ async def serve_health() -> None:
 
 async def loop(runtime: AppRuntime) -> None:
     set_runtime(runtime)
+    last_schedule = 0.0
     while True:
         async with runtime.session_factory() as session:
             async with session.begin():
                 job = await claim_next_job(session, WORKER_ID)
                 work_item_id = job.work_item_id if job is not None else None
         if work_item_id is None:
+            now = time.monotonic()
+            if now - last_schedule >= 60:
+                last_schedule = now
+                try:
+                    await run_due(runtime)
+                except Exception:
+                    logger.exception("schedule loop failed")
             await asyncio.sleep(POLL_S)
             continue
         try:

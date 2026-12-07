@@ -16,6 +16,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         <p className="mt-1 text-lg">Portfolio desk</p>
         <nav className="mt-8 flex flex-col gap-2 text-sm">
           <Link href="/">Portfolio</Link>
+          <Link href="/registry">Registry</Link>
           <Link href="/approvals">Approvals{waiting ? ` (${waiting})` : ""}</Link>
           <Link href="/ops">Ops</Link>
         </nav>

@@ -18,7 +18,7 @@ export default async function PortfolioPage() {
         <p className="font-mono text-sm text-muted">{overview.ventures.length} units</p>
       </header>
       {overview.ventures.length === 0 ? (
-        <p className="text-muted">No ventures yet. Start the API with AIPOS_SEED_DEMO=1 for the sample portfolio.</p>
+        <p className="text-muted">No ventures yet. Import the registry or add a unit.</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {overview.ventures.map((venture) => (
@@ -30,7 +30,7 @@ export default async function PortfolioPage() {
                 <Pill>{venture.status}</Pill>
               </div>
               <p className="mt-1 text-sm text-muted">
-                {venture.venture_type} · {venture.bucket} · priority {venture.priority}
+                {venture.venture_type} · {venture.bucket || "bucket unset"} · {venture.loops ? `${venture.cadence} loop` : "loop off"} · priority {venture.priority}
               </p>
               <p className="mt-3 text-sm">{venture.thesis}</p>
               <div className="mt-4 space-y-3">

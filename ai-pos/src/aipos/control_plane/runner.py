@@ -31,7 +31,7 @@ async def start_work_item(rt: Any, work_item_id: UUID) -> str:
             thread_id = work.thread_id
             operator_id = venture.operator_id
             venture_id = venture.id
-            bucket = venture.bucket
+            bucket = venture.bucket or ""
             initial = {
                 "venture_id": str(work.venture_id),
                 "work_item_id": str(work.id),

@@ -14,18 +14,20 @@ A `StateGraph` is the only orchestrator. There is no supervisor model and no age
 reserve feasible set
   → research (optional, read-only)
   → validate handoff (sender side; rollback on failure)
-  → builder (single write thread, no hidden rubric)
+  → builder, unless the action is already a gated spend / send / scale / kill / raise
   → verifier ("refute this" plus a rubric the builder never sees)
-  → approval if the action spends, sends, scales, or kills (LangGraph interrupt)
+  → approval interrupt for those gated actions
   → write completion receipt
   → await acknowledgement
 ```
+
+A gated action the operator already specified skips the model and opens the interrupt directly. That is how a venture with a $0 cash cap can still ask for a cap change, a send, a scale, or a kill. A positive estimate against a $0 cap is rejected before a work item exists.
 
 A work item becomes `done` only after a second write sets `acknowledged_at` on its `CompletionReceipt`. Until then it is `completing` and its budget hold is not free capacity.
 
 Every tool call, including the fake model, goes through the policy gateway: identity, allow-list, `SELECT … FOR UPDATE` reserve, environment policy, then staged approval. `live_trade`, `place_order`, and production payment tools cannot be registered. Timeouts become `hold`, never an automatic approve.
 
-Tokens are stored as facts on `cost_events`. USD is computed from `model_prices`. The default model is `FakeChatModel` (`AIPOS_FAKE_LLM=1`). Turning that flag off raises; this build does not call a paid provider.
+Tokens are stored as facts on `cost_events`. USD is computed from `model_prices`. The default model is `FakeChatModel` (`AIPOS_FAKE_LLM=1`). Setting the flag to `0` calls Anthropic or OpenAI with the key in the environment. `AIPOS_ENV=prod` refuses the fake model, a weak API key, and a missing provider key. Live trades stay unregisterable.
 
 ## Layout
 
@@ -56,15 +58,16 @@ Environment:
 | `DATABASE_URL` | SQLAlchemy URL, `postgresql+psycopg://…` |
 | `AIPOS_CHECKPOINT_URL` | psycopg URL for `AsyncPostgresSaver`, `postgresql://…` |
 | `AIPOS_ENV` | `dev`, `paper`, or `prod`. Default `dev`. |
-| `AIPOS_FAKE_LLM` | `1` (default) uses the scripted model. |
+| `AIPOS_FAKE_LLM` | `1` (default) uses the scripted model. `0` calls the live provider. Prod requires `0`. |
 | `AIPOS_RUN_INLINE` | `1` runs the graph inside the API. Compose sets `0` and lets the worker poll. |
 | `AIPOS_OTLP_ENDPOINT` | Optional OTLP HTTP endpoint, for example Phoenix at `http://127.0.0.1:6006/v1/traces`. |
 | `AIPOS_TRACE_FILE` | JSONL span export. Always written, even if OTLP is down. |
-| `AIPOS_SEED_DEMO` | `1` loads four sample ventures and one real pending approval. Pytest forces this off. |
+| `AIPOS_SEED_DEMO` | `0` (default). `1` loads four sample ventures and one pending approval. Pytest forces this off. |
 | `AIPOS_PHOENIX_UI` | Base URL the console uses for trace links. Default `http://127.0.0.1:6006`. |
 | `AIPOS_API_URL` | Used by the console server to reach FastAPI. Default `http://127.0.0.1:8000`. |
+| `AIPOS_REGISTRY_FILE` | Path to `ventures.yaml`. Loaded on boot when demo seed is off. Pytest forces this empty. |
 
-No `OPENAI_API_KEY`, Anthropic key, or brokerage secret is required.
+Dev and tests do not need a provider key. A live deployment does. The exact list is in [Go live](#go-live).
 
 Local Postgres (the URLs above), then:
 
@@ -147,7 +150,51 @@ uv run python -m contracts.export_schema
 - Isolated verifier brief that starts with “refute this”.
 - OpenTelemetry spans (`invoke_workflow`, `chat`, handoff) with `venture.id` baggage and attributes.
 - ShapeX idea-score adapter that does not import shapex-studio.
-- Operator console: portfolio board, unit page, approval queue, and ops view.
+- Operator console: portfolio board, unit page, registry (add or import), approval queue, and ops view.
+- Real registry in `ventures.yaml`. Nyumba and ShapeX AutoTrader run a daily loop. Every other discovered unit is on hold with the loop off. Every monthly cash cap is an explicit `0` until an approved raise. Proposed goals and kill criteria stay drafts until confirmed in the console.
+- Connectors for GitHub, HTTP uptime, Stripe (read-only), Google Workspace, and local CSV/JSON ledgers. Missing credentials record `not_connected` and write no facts.
+- Scheduler: ingest, code evaluation of active kill criteria, and a weekly allocation note that does not move money. Inactive units are not selected.
+
+## Go live
+
+Copy `env.example` into the host's secret store. Do not commit the filled file. The process refuses to boot in prod until the required rows are real.
+
+Required:
+
+| Secret | What it is |
+|---|---|
+| `DATABASE_URL` | Managed Postgres SQLAlchemy URL, `postgresql+psycopg://…` |
+| `AIPOS_CHECKPOINT_URL` | Same database as a psycopg URL, `postgresql://…` |
+| `AIPOS_API_KEY` | Operator key, at least 24 characters, not `change-me`, `dev-local-key`, `test-key`, `password`, `secret`, or `aipos` |
+| `AIPOS_ANTHROPIC_API_KEY` or `AIPOS_OPENAI_API_KEY` | One live model key. Set `AIPOS_LLM_PROVIDER` to `anthropic` or `openai`. |
+
+Set these as normal env, not secrets, but they must be present:
+
+| Variable | Prod value |
+|---|---|
+| `AIPOS_ENV` | `prod` |
+| `AIPOS_FAKE_LLM` | `0` |
+| `AIPOS_SEED_DEMO` | `0` |
+| `AIPOS_REGISTRY_FILE` | `ventures.yaml` |
+| `AIPOS_RUN_INLINE` | `1` on a single API service. `0` if a separate worker process is running. |
+
+Optional, and silent until set. Connectors write `not_connected` and zero facts when the matching secret is absent:
+
+| Secret | Unlocks |
+|---|---|
+| `AIPOS_GITHUB_TOKEN` | Repo issues, pull requests, and the latest workflow conclusion for repos listed on a unit |
+| `AIPOS_STRIPE_SECRET_KEY` | Read-only active subscriptions and a computed MRR. No charges |
+| `AIPOS_GOOGLE_CLIENT_ID`, `AIPOS_GOOGLE_CLIENT_SECRET`, `AIPOS_GOOGLE_REFRESH_TOKEN` | Gmail counts and Sheets rows for units that name those sources |
+| `AIPOS_SLACK_WEBHOOK` | Loop and approval notifications |
+| `AIPOS_ALERT_EMAIL` and `AIPOS_SMTP_HOST` | The same notices recorded for email. SMTP delivery itself is not sent in this build; Slack is the live channel |
+| `AIPOS_GLOBAL_COST_CAP_USD` | Portfolio-wide model spend ceiling. Each unit can also set `llm_cost_cap_usd` |
+| `AIPOS_LLM_MODEL` | Override the provider model id |
+
+Cash caps are not secrets. They live on the venture and start at `$0`. Raising one is an audited approval in the console. Confirming a proposed goal or kill criterion is a separate audited confirm; it does not spend.
+
+Deploy the API image (`Dockerfile`, migrations in `scripts/entrypoint.sh`) to Fly (`fly.toml`) or Railway (`railway.toml`). Point both `DATABASE_URL`s at managed Postgres. `GET /health` is the probe. `GET /ready` checks the database. The console is `apps/web`; set `AIPOS_API_URL` to the API and the same `AIPOS_API_KEY`. In prod the session cookie is `Secure`.
+
+The active loops are Nyumba and ShapeX AutoTrader. Add the third autonomous venture from Registry or by appending a block to `ventures.yaml` with `status: active` and `cadence: daily`. It starts at a `$0` cap like the others.
 
 ## What is only a hook (Days 31–90)
 

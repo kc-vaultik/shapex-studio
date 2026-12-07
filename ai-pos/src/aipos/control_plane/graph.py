@@ -38,6 +38,7 @@ from aipos.ledger.orm import (
 )
 from aipos.observability.redact import redact_obj
 from aipos.observability.tracing import get_tracer
+from contracts.enums import GATED_ACTION_CLASSES
 from contracts.receipt import CostActuals
 
 Route = Literal[
@@ -111,7 +112,7 @@ def build_graph() -> StateGraph[Any]:
     graph.add_conditional_edges(
         "validate_handoff",
         route_after_validate,
-        {"builder": "builder", "rollback": "rollback"},
+        {"builder": "builder", "rollback": "rollback", "approval": "approval_if_needed"},
     )
     graph.add_edge("rollback", END)
     graph.add_edge("builder", "verifier")
@@ -142,6 +143,10 @@ def route_after_reserve(state: WorkflowState) -> str:
 def route_after_validate(state: WorkflowState) -> str:
     if state.get("handoff_rejected"):
         return "rollback"
+    # A gated action is already specified by the operator. Skip the model so a
+    # zero cash cap can still open the approval interrupt.
+    if state.get("proposed_action") in GATED_ACTION_CLASSES:
+        return "approval"
     return "builder"
 
 

@@ -9,10 +9,10 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aipos.agents.fake_llm import FakeChatModel
+from aipos.agents.fake_llm import Completion, FakeChatModel
 from aipos.agents.registry import AGENTS, AgentSpec
 from aipos.budgets.service import (
     audit,
@@ -24,7 +24,7 @@ from aipos.budgets.service import (
 from aipos.errors import DomainError
 from aipos.gateway.effects import apply_tool
 from aipos.gateway.tools import ToolRegistry
-from aipos.ledger.orm import Claim, CostEvent, ModelPrice, ToolInvocation, utcnow
+from aipos.ledger.orm import Claim, CostEvent, ModelPrice, ToolInvocation, Venture, utcnow
 from contracts.budget import Estimate
 from contracts.enums import GATED_ACTION_CLASSES, LIVE_TRADE_TOOLS, ReservationKind
 
@@ -80,10 +80,18 @@ def environment_allows(env: str, stage: str, venture_type: str, tool_name: str) 
 
 
 class PolicyGateway:
-    def __init__(self, registry: ToolRegistry, *, env: str, fake_model: FakeChatModel) -> None:
+    def __init__(
+        self,
+        registry: ToolRegistry,
+        *,
+        env: str,
+        fake_model: FakeChatModel | None,
+        settings: object | None = None,
+    ) -> None:
         self.registry = registry
         self.env = env
         self.fake_model = fake_model
+        self.settings = settings
 
     async def invoke(
         self,
@@ -104,6 +112,8 @@ class PolicyGateway:
         if replay is not None:
             return {"status": "ok", "output": replay, "replay": True}
 
+        if tool_name == "llm.complete":
+            await self._enforce_cost_cap(session, identity)
         # 3. Reserve (or draw an existing work-item hold), then 4. environment policy.
         if draw_key is None:
             await reserve(
@@ -265,6 +275,71 @@ class PolicyGateway:
             return result
         return {"result": result}
 
+    async def _complete(self, args: dict[str, Any]) -> Completion:
+        agent = str(args["agent"])
+        messages = list(args["messages"])
+        if self.fake_model is not None:
+            return self.fake_model.complete(agent=agent, messages=messages)
+        from aipos.agents.live_llm import LiveChatModel
+
+        provider = str(getattr(self.settings, "llm_provider", "anthropic") or "anthropic")
+        if provider == "openai":
+            key = str(getattr(self.settings, "openai_api_key", "") or "")
+            model = str(
+                getattr(self.settings, "llm_model", "") or args.get("model") or "gpt-4o-mini"
+            )
+        else:
+            provider = "anthropic"
+            key = str(getattr(self.settings, "anthropic_api_key", "") or "")
+            model = str(
+                getattr(self.settings, "llm_model", "") or args.get("model") or "claude-haiku-4-5"
+            )
+        if not key:
+            raise DomainError("LLM_NOT_CONFIGURED", "no live model key is configured", status=503)
+        completion = await LiveChatModel(provider, key, model).acomplete(
+            agent=agent, messages=messages
+        )
+        if agent == "builder" and isinstance(completion.content, dict):
+            return Completion(
+                content={"artifact": str(completion.content.get("text") or ""), "assumptions": []},
+                usage=completion.usage,
+                model=completion.model,
+            )
+        return completion
+
+    async def _enforce_cost_cap(self, session: AsyncSession, identity: AgentIdentity) -> None:
+        venture = await session.get(Venture, identity.venture_id)
+        venture_cap = None if venture is None else venture.llm_cost_cap_usd
+        global_cap = getattr(self.settings, "global_cost_cap_usd", None)
+        if venture_cap is None and global_cap is None:
+            return
+        if venture_cap is not None:
+            spent = await session.scalar(
+                select(func.coalesce(func.sum(CostEvent.usd), 0)).where(
+                    CostEvent.venture_id == identity.venture_id
+                )
+            )
+            if Decimal(spent or 0) >= Decimal(venture_cap):
+                await audit(
+                    session,
+                    "deny",
+                    actor=identity.agent_name,
+                    venture_id=identity.venture_id,
+                    payload={"tool": "llm.complete", "reason": "venture_cost_cap"},
+                )
+                raise DomainError("COST_CAP", "venture model cost cap is exhausted", status=409)
+        if global_cap is not None:
+            spent = await session.scalar(select(func.coalesce(func.sum(CostEvent.usd), 0)))
+            if Decimal(spent or 0) >= Decimal(global_cap):
+                await audit(
+                    session,
+                    "deny",
+                    actor=identity.agent_name,
+                    venture_id=identity.venture_id,
+                    payload={"tool": "llm.complete", "reason": "global_cost_cap"},
+                )
+                raise DomainError("COST_CAP", "global model cost cap is exhausted", status=409)
+
     async def _execute(
         self,
         session: AsyncSession,
@@ -277,14 +352,18 @@ class PolicyGateway:
 
             with get_tracer().start_as_current_span("chat") as span:
                 span.set_attribute("gen_ai.operation.name", "chat")
-                span.set_attribute("gen_ai.provider.name", "fake")
-                span.set_attribute("gen_ai.request.model", str(args.get("model") or "fake-small"))
-                span.set_attribute("gen_ai.response.model", str(args.get("model") or "fake-small"))
+                provider = (
+                    "fake"
+                    if self.fake_model is not None
+                    else str(getattr(self.settings, "llm_provider", "anthropic"))
+                )
+                model_name = str(args.get("model") or "fake-small")
+                span.set_attribute("gen_ai.provider.name", provider)
+                span.set_attribute("gen_ai.request.model", model_name)
                 span.set_attribute("gen_ai.agent.name", str(args.get("agent")))
                 span.set_attribute("venture.id", str(identity.venture_id))
-                completion = self.fake_model.complete(
-                    agent=str(args["agent"]), messages=list(args["messages"])
-                )
+                completion = await self._complete(args)
+                span.set_attribute("gen_ai.response.model", completion.model)
                 span.set_attribute("gen_ai.usage.input_tokens", completion.usage.input_tokens)
                 span.set_attribute("gen_ai.usage.output_tokens", completion.usage.output_tokens)
             return {

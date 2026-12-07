@@ -16,11 +16,14 @@ export type Metric = {
 
 export type VentureCard = {
   id: string;
+  slug: string | null;
   name: string;
   venture_type: string;
-  bucket: string;
+  bucket: string | null;
   stage: string;
   status: string;
+  cadence: string;
+  loops: boolean;
   priority: number;
   thesis: string;
   health: "ok" | "watch" | "critical" | string;
@@ -69,6 +72,8 @@ export type Unit = VentureCard & {
   ledger: Metric[];
   directives: { id: string; text: string; created_at: string }[];
   legal_proposals: string[];
+  goal_draft: { text: string; proposed: boolean } | null;
+  connectors: { connector: string; status: string; detail: string; fact_count: number; created_at: string }[];
 };
 
 export type Approval = {

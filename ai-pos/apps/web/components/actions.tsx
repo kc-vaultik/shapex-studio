@@ -307,6 +307,173 @@ export function ApprovalActions({ id, actionClass }: { id: string; actionClass: 
   );
 }
 
+export function CadenceForm({ ventureId, cadence }: { ventureId: string; cadence: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState(cadence);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(null);
+        try {
+          await post(`/ventures/${ventureId}/cadence`, { cadence: value });
+          router.refresh();
+        } catch (caught) {
+          setError(caught instanceof Error ? caught.message : "Could not change the loop");
+        }
+      }}
+    >
+      <label className="text-sm">
+        Loop
+        <select
+          className="ml-2 rounded-md border border-line bg-card px-2 py-1"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        >
+          <option value="off">off</option>
+          <option value="daily">daily</option>
+          <option value="weekly">weekly</option>
+        </select>
+      </label>
+      <button className="rounded-md border border-ink px-3 py-1.5 text-sm" type="submit">
+        Save loop
+      </button>
+      <Note error={error} ok={null} />
+    </form>
+  );
+}
+
+export function ConfirmDraft({
+  ventureId,
+  kind,
+  criterionId,
+}: {
+  ventureId: string;
+  kind: "goal" | "kill";
+  criterionId?: string;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div>
+      <button
+        className="rounded-md bg-pine px-3 py-1.5 text-sm text-paper"
+        type="button"
+        onClick={async () => {
+          setError(null);
+          try {
+            const path =
+              kind === "goal"
+                ? `/ventures/${ventureId}/goal-draft/confirm`
+                : `/ventures/${ventureId}/kill-criteria/${criterionId}/confirm`;
+            await post(path, {});
+            router.refresh();
+          } catch (caught) {
+            setError(caught instanceof Error ? caught.message : "Could not confirm");
+          }
+        }}
+      >
+        Confirm draft
+      </button>
+      <Note error={error} ok={null} />
+    </div>
+  );
+}
+
+export function AddUnitForm() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  return (
+    <form
+      className="grid gap-2 sm:grid-cols-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(null);
+        setOk(null);
+        const form = new FormData(event.currentTarget);
+        try {
+          await post("/registry/ventures", {
+            name: String(form.get("name") || ""),
+            slug: String(form.get("slug") || ""),
+            venture_type: String(form.get("venture_type") || ""),
+            thesis: String(form.get("thesis") || ""),
+          });
+          setOk("Unit added with a $0 cash cap and the loop off.");
+          event.currentTarget.reset();
+          router.refresh();
+        } catch (caught) {
+          setError(caught instanceof Error ? caught.message : "Could not add the unit");
+        }
+      }}
+    >
+      <input className="rounded-md border border-line bg-card px-3 py-2 text-sm" name="name" placeholder="Name" required />
+      <input className="rounded-md border border-line bg-card px-3 py-2 text-sm" name="slug" placeholder="slug" required />
+      <select className="rounded-md border border-line bg-card px-3 py-2 text-sm" name="venture_type" defaultValue="saas">
+        <option value="consulting">consulting</option>
+        <option value="saas">saas</option>
+        <option value="education">education</option>
+        <option value="marketplace">marketplace</option>
+        <option value="property">property</option>
+        <option value="trading_experiment">trading_experiment</option>
+        <option value="research">research</option>
+        <option value="internal_tool">internal_tool</option>
+        <option value="other">other</option>
+      </select>
+      <input className="rounded-md border border-line bg-card px-3 py-2 text-sm" name="thesis" placeholder="Thesis" required />
+      <button className="rounded-md bg-pine px-3 py-1.5 text-sm text-paper sm:col-span-2" type="submit">
+        Add unit
+      </button>
+      <div className="sm:col-span-2">
+        <Note error={error} ok={ok} />
+      </div>
+    </form>
+  );
+}
+
+export function ImportForm() {
+  const router = useRouter();
+  const [yaml, setYaml] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(null);
+        setOk(null);
+        try {
+          const result = (await post("/registry/import", { yaml })) as {
+            status?: string;
+            created?: string[];
+            updated?: string[];
+          };
+          setOk(`Imported. Created ${(result.created || []).length}, updated ${(result.updated || []).length}.`);
+          router.refresh();
+        } catch (caught) {
+          setError(caught instanceof Error ? caught.message : "Import failed");
+        }
+      }}
+    >
+      <textarea
+        className="w-full rounded-md border border-line bg-card p-3 font-mono text-xs"
+        rows={8}
+        value={yaml}
+        placeholder="Paste a ventures registry"
+        onChange={(event) => setYaml(event.target.value)}
+        required
+      />
+      <button className="rounded-md bg-pine px-3 py-1.5 text-sm text-paper" type="submit">
+        Import
+      </button>
+      <Note error={error} ok={ok} />
+    </form>
+  );
+}
+
 export function SignOut() {
   const router = useRouter();
   return (
