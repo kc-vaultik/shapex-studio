@@ -155,49 +155,59 @@ uv run python -m contracts.export_schema
 - Connectors for GitHub, HTTP uptime, Stripe (read-only), Google Workspace, and local CSV/JSON ledgers. Missing credentials record `not_connected` and write no facts.
 - Scheduler: ingest, code evaluation of active kill criteria, and a weekly allocation note that does not move money. Inactive units are not selected.
 
-## Go live
+## Go live ($0)
 
-Copy `env.example` into the host's secret store. Do not commit the filled file. The process refuses to boot in prod until the required rows are real.
+Checked against the vendor docs on 2026-12-08. Do not commit filled secrets. Cash caps stay `$0` until you approve a raise in the console. Leave `AIPOS_GLOBAL_COST_CAP_USD` empty if Gemini calls should be allowed; `0` denies every model call. Confirming a proposed goal or kill criterion is a separate audited confirm and does not spend.
 
-Required:
+### Free-tier limits
 
-| Secret | What it is |
-|---|---|
-| `DATABASE_URL` | Managed Postgres SQLAlchemy URL, `postgresql+psycopg://…` |
-| `AIPOS_CHECKPOINT_URL` | Same database as a psycopg URL, `postgresql://…` |
-| `AIPOS_API_KEY` | Operator key, at least 24 characters, not `change-me`, `dev-local-key`, `test-key`, `password`, `secret`, or `aipos` |
-| `AIPOS_ANTHROPIC_API_KEY` or `AIPOS_OPENAI_API_KEY` | One live model key. Set `AIPOS_LLM_PROVIDER` to `anthropic` or `openai`. |
+**Neon Free** ([plans](https://neon.com/docs/introduction/plans), [FAQ](https://neon.com/faqs/free-plan-limits-and-quotas), last updated 1–3 Dec 2026). $0/month. 100 projects, 10 branches per project. 100 CU-hours of compute per project per month (a 0.25 CU compute, about 1 GB RAM, for about 400 hours). Autoscaling up to 2 CU (about 8 GB RAM). Scale to zero after 5 minutes of inactivity, and that cannot be turned off. Storage is 1 GB per project and 20 GB across the account. Public network transfer is 5 GB per project per month. Instant restore history is 6 hours, capped at 1 GB of changes, and there is 1 manual snapshot. Compute and transfer reset monthly; storage does not. Hitting the CU-hour or transfer cap suspends that project's compute until the next period or an upgrade. Data is not deleted. Writes that would push a project past 1 GB fail. Every connection must use SSL ([secure connections](https://neon.com/docs/connect/connect-securely)). Use the pooled host (`-pooler`, PgBouncer transaction mode) for the API and the direct host for Alembic and the LangGraph checkpointer ([connection pooling](https://neon.com/docs/connect/connection-pooling)). The pooler does not support session advisory locks, prepared statements, or `LISTEN`/`NOTIFY`.
 
-Set these as normal env, not secrets, but they must be present:
+**Render Free web service** ([Deploy for Free](https://render.com/docs/free)). $0, and Render says not to use it for production. The free compute plan is 0.1 CPU and 512 MB RAM. The instance spins down after 15 minutes without inbound HTTP or WebSocket traffic and takes about one minute to spin back up. Spun-down time does not consume the workspace's 750 Free instance hours per calendar month. Hours do not roll over; using them all suspends every free web service until next month. The filesystem is ephemeral. Render may restart the service at any time. Outbound bandwidth and build-pipeline minutes have a monthly included amount shown on the Billing page; without a payment method, exceeding bandwidth suspends free services for the rest of the month, and exceeding pipeline minutes disables new builds. Outbound SMTP ports 25, 465, and 587 are blocked. Free Render Postgres expires 30 days after creation and is not the database for this path.
 
-| Variable | Prod value |
-|---|---|
-| `AIPOS_ENV` | `prod` |
-| `AIPOS_FAKE_LLM` | `0` |
-| `AIPOS_SEED_DEMO` | `0` |
-| `AIPOS_REGISTRY_FILE` | `ventures.yaml` |
-| `AIPOS_RUN_INLINE` | `1` on a single API service. `0` if a separate worker process is running. |
+**Vercel Hobby** ([Hobby plan](https://vercel.com/docs/plans/hobby), [pricing](https://vercel.com/pricing)). $0/month. Included each period: 100 GB Fast Data Transfer, 10 GB Fast Origin Transfer, 1,000,000 CDN requests, 1,000,000 function invocations, 4 CPU-hours of active CPU, and 360 GB-hours of provisioned memory. Exceeding an included limit pauses that feature until about 30 days have passed. Hobby cannot buy overage.
 
-Optional, and silent until set. Connectors write `not_connected` and zero facts when the matching secret is absent:
+**Gemini Developer API free tier** ([pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)). `gemini-3.8-flash` and `gemini-4-hydrogen` list input and output as free of charge, and free-tier prompts are used to improve Google's products. Grounding with Google Search is not on the free tier for those models. Rate limits are requests per minute, tokens per minute, and requests per day, applied per project, not per key. Requests per day reset at midnight Pacific time. The free tier has no spend cap (the paid tiers do). The rate-limit page does not publish one RPM/RPD number for `gemini-3.8-flash`; it says the live numbers are in AI Studio and are not guaranteed. A 429 means a limit was hit. This build queues model calls one at a time and retries 429 and 503 with backoff.
+
+Groq's free tier is the same OpenAI-compatible client with `AIPOS_LLM_PROVIDER=groq` and `AIPOS_LLM_BASE_URL=https://api.groq.com/openai/v1`. Set `AIPOS_LLM_MODEL` to a model id Groq currently lists as free. This repo does not pin a Groq quota.
+
+### $0 checklist
+
+1. Create a Neon account. Prefer **Sign in with GitHub**. New project, Postgres 16. On the Connect dialog, copy both strings with SSL on (`sslmode=require` is already in the console string).
+2. Create a Render account. Prefer **Sign in with GitHub**. New Blueprint, point it at this repository, and use the root `render.yaml`. The service is a free Docker web service. Migrations run on boot (`scripts/entrypoint.sh`). `GET /health` does not touch the database, so a cold start can answer it before Neon wakes. `GET /ready` does touch the database.
+3. In the Render service environment, paste:
+   - `DATABASE_URL` = the Neon **pooled** URL (`-pooler` in the host). Either `postgresql://` or `postgresql+psycopg://` is accepted. `sslmode=require` is added if the host is `neon.tech` and it is missing.
+   - `AIPOS_DIRECT_URL` = the Neon **direct** URL (no `-pooler`). Alembic and the LangGraph checkpointer use this, not the pooler.
+   - `AIPOS_API_KEY` = at least 24 characters, not `change-me`, `dev-local-key`, `test-key`, `password`, `secret`, or `aipos`.
+   - `AIPOS_GEMINI_API_KEY` = a key from [Google AI Studio](https://aistudio.google.com/). Create the AI Studio project with the same Google account you use for GitHub if you want one identity. Do not add a billing account if you want to stay on the free tier.
+   The blueprint already sets `AIPOS_ENV=prod`, `AIPOS_FAKE_LLM=0`, `AIPOS_SEED_DEMO=0`, `AIPOS_REGISTRY_FILE=ventures.yaml`, `AIPOS_RUN_INLINE=1`, `AIPOS_SCHEDULER=external`, `AIPOS_LLM_PROVIDER=gemini`, `AIPOS_LLM_MODEL=gemini-3.8-flash`, and `AIPOS_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`.
+4. Deploy. Copy the service URL, for example `https://aipos-api.onrender.com`. The first request after 15 idle minutes takes about a minute while the free instance wakes, and Neon may also spend a few seconds leaving scale-to-zero.
+5. Create a Vercel account. Prefer **Sign in with GitHub**. Import this repository. Set the project **Root Directory** to `ai-pos/apps/web` (Hobby). Framework preset: Next.js. Environment variables for Production:
+   - `AIPOS_API_URL` = the Render URL, no trailing path
+   - `AIPOS_API_KEY` = the same key as Render
+   - `AIPOS_ENV` = `prod` (this makes the session cookie `Secure`)
+6. After this branch is on the repository's default branch, add these GitHub Actions secrets (repository **Settings → Secrets and variables → Actions**). The cron workflow does not run from a pull-request branch.
+   - `AIPOS_API_URL` = the same Render URL
+   - `AIPOS_API_KEY` = the same API key
+   `.github/workflows/ai-pos-schedule.yml` calls `POST /schedule/daily` at 12:15 UTC every day and `POST /schedule/weekly` at 12:30 UTC on Mondays. The script retries through cold-start HTTP 502/503/504 for about two minutes. A second trigger the same day or week returns `ran: []` and does not run the loop again.
+7. Open the Vercel URL and sign in with `AIPOS_API_KEY`. The active loops are Nyumba, ShapeX AutoTrader, and Typedrail. Their goals and kill dates stay drafts until you confirm them. Typedrail's product repo URL stays empty until you set it on the unit page.
+
+Optional secrets, still empty on the $0 path. Connectors record `not_connected` and write no facts until the matching value exists:
 
 | Secret | Unlocks |
 |---|---|
-| `AIPOS_GITHUB_TOKEN` | Repo issues, pull requests, and the latest workflow conclusion for repos listed on a unit. Typedrail stays quiet until its repo URL is set |
-| `AIPOS_GITHUB_APP_ID` and `AIPOS_GITHUB_APP_PRIVATE_KEY` | Recorded only. Install webhooks are not subscribed, so no install counts are written |
-| `AIPOS_STRIPE_SECRET_KEY` | Read-only active subscriptions and a computed MRR. No charges. Typedrail must use its own account, not Vaultik |
-| `AIPOS_POLAR_ACCESS_TOKEN` | Read-only paid Polar orders (`paying_customers`) for a unit that names Polar. No charges |
-| `AIPOS_CLOUDFLARE_API_TOKEN` | Recorded only. Workers analytics are not queried, so no request counts are written |
-| `AIPOS_GOOGLE_CLIENT_ID`, `AIPOS_GOOGLE_CLIENT_SECRET`, `AIPOS_GOOGLE_REFRESH_TOKEN` | Gmail counts and Sheets rows for units that name those sources |
-| `AIPOS_SLACK_WEBHOOK` | Loop and approval notifications |
-| `AIPOS_ALERT_EMAIL` and `AIPOS_SMTP_HOST` | The same notices recorded for email. SMTP delivery itself is not sent in this build; Slack is the live channel |
-| `AIPOS_GLOBAL_COST_CAP_USD` | Portfolio-wide model spend ceiling. Each unit can also set `llm_cost_cap_usd` |
-| `AIPOS_LLM_MODEL` | Override the provider model id |
+| `AIPOS_GITHUB_TOKEN` | Repo issues, pull requests, and the latest workflow for repos on a unit |
+| `AIPOS_GITHUB_APP_ID` and `AIPOS_GITHUB_APP_PRIVATE_KEY` | Recorded only. Install webhooks are not subscribed |
+| `AIPOS_STRIPE_SECRET_KEY` | Read-only subscriptions and MRR. Typedrail must not use the Vaultik account |
+| `AIPOS_POLAR_ACCESS_TOKEN` | Read-only paid Polar orders |
+| `AIPOS_CLOUDFLARE_API_TOKEN` | Recorded only. Workers analytics are not queried |
+| `AIPOS_GROQ_API_KEY` | Groq instead of Gemini. Also set `AIPOS_LLM_PROVIDER=groq` and `AIPOS_LLM_MODEL` |
+| `AIPOS_LLM_API_KEY` plus `AIPOS_LLM_BASE_URL` | Any other OpenAI-compatible host. Set `AIPOS_LLM_PROVIDER=openai_compatible` |
+| `AIPOS_SLACK_WEBHOOK` | Loop notifications. Render free blocks outbound SMTP, so email is not the live channel |
 
-Cash caps are not secrets. They live on the venture and start at `$0`. Raising one is an audited approval in the console. Confirming a proposed goal or kill criterion is a separate audited confirm; it does not spend.
+### Paid alternatives
 
-Deploy the API image (`Dockerfile`, migrations in `scripts/entrypoint.sh`) to Fly (`fly.toml`) or Railway (`railway.toml`). Point both `DATABASE_URL`s at managed Postgres. `GET /health` is the probe. `GET /ready` checks the database. The console is `apps/web`; set `AIPOS_API_URL` to the API and the same `AIPOS_API_KEY`. In prod the session cookie is `Secure`.
-
-The active loops are Nyumba, ShapeX AutoTrader, and Typedrail. Typedrail's goal and its 2027-02-04 kill date are drafts until confirmed on the unit page. Set its GitHub repo URL there when the product repository exists. Polar, Stripe, GitHub App installs, and Cloudflare analytics write nothing until connected.
+`ai-pos/fly.toml` and `ai-pos/railway.toml` still describe a paid API host. They are not the $0 path. On those hosts you may set `AIPOS_SCHEDULER=inline` if the process stays up, and you still want `AIPOS_DIRECT_URL` when the database is Neon.
 
 ## What is only a hook (Days 31–90)
 

@@ -1,3 +1,4 @@
+# Paid alternative. The $0 API host is the root render.yaml blueprint.
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"

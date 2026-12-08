@@ -36,6 +36,10 @@ Replan of an acknowledged item is also rejected (`ALREADY_DONE`). Acknowledgemen
 
 The race test locks the venture **account** cap with `SELECT … FOR UPDATE`. Stage and bucket caps are applied by the feasible-set computer at enqueue and weekly-plan time, which is a tighter ceiling than the raw account for an `idea` in `experiment`.
 
+## $0 hosting
+
+Fly and Railway configs stay in the tree as paid alternatives. The path that is actually $0 is Neon (pooled app URL, direct URL for Alembic and the LangGraph checkpointer, SSL required), a Render free web service (`render.yaml`) that does not run an in-process scheduler, a GitHub Actions cron that calls `POST /schedule/daily` and `POST /schedule/weekly`, and Vercel Hobby for `ai-pos/apps/web`. The free model path is Gemini through `https://generativelanguage.googleapis.com/v1beta/openai/` with model `gemini-3.8-flash`. Groq and any other OpenAI-compatible host use the same client with a different base URL. Model calls are serialized and 429/503 responses back off before they fail. Limits quoted in the README were taken from the vendor docs on 2026-12-08.
+
 ## Active portfolio and zero cash caps
 
 The owner corrected the portfolio after discovery, then picked the third unit. Autonomous loops run for Nyumba (`nyumba`), ShapeX AutoTrader (`shapex-autotrader`), and Typedrail (`typedrail`). Options swing paper engine, ALOT, BitLoop, and every other discovered unit are `status: hold` with `cadence: off`. Typedrail's goal and kill date (2027-02-04) stay drafts until confirmed. Its product repo does not exist yet: `repo_url` is empty, and the console can set a GitHub repository URL without a re-import wiping it. Polar, Stripe, GitHub App installs, and Cloudflare analytics stay `not_connected` and write no facts until credentials exist. A Polar token, once set, reads paid orders. Cloudflare and GitHub App install counts are still not queried.

@@ -50,6 +50,63 @@ async def run_due(runtime: AppRuntime, *, now: datetime | None = None) -> list[d
     return reports
 
 
+async def trigger_schedule(
+    runtime: AppRuntime, kind: str, *, now: datetime | None = None
+) -> dict[str, Any]:
+    """HTTP entry for an external cron. Duplicate period keys are skipped, not rerun."""
+    if kind not in {"daily", "weekly"}:
+        raise DomainError("VALIDATION_ERROR", "schedule kind must be daily or weekly", status=422)
+    clock = now or datetime.now(UTC)
+    if kind == "daily":
+        ran, skipped = await _run_cadences(runtime, clock, ("daily",))
+        period = period_key("daily", clock)
+    else:
+        operated, skipped_ops = await _run_cadences(runtime, clock, ("weekly",))
+        allocated, skipped_alloc = await _run_allocations(runtime, clock)
+        ran = operated + allocated
+        skipped = skipped_ops + skipped_alloc
+        period = period_key("weekly", clock)
+    return {"kind": kind, "period": period, "ran": ran, "skipped": skipped}
+
+
+async def _active(runtime: AppRuntime, cadences: tuple[str, ...]) -> list[tuple[Any, str]]:
+    async with runtime.session_factory() as session:
+        rows = (
+            await session.execute(
+                select(Venture.id, Venture.cadence).where(
+                    Venture.status == "active",
+                    Venture.cadence.in_(cadences),
+                )
+            )
+        ).all()
+    return [(row[0], str(row[1])) for row in rows]
+
+
+async def _run_cadences(
+    runtime: AppRuntime, clock: datetime, cadences: tuple[str, ...]
+) -> tuple[list[dict[str, Any]], int]:
+    selected = await _active(runtime, cadences)
+    ran: list[dict[str, Any]] = []
+    for venture_id, cadence in selected:
+        report = await _operating_loop(runtime, venture_id, cadence, period_key(cadence, clock))
+        if report is not None:
+            ran.append(report)
+    return ran, len(selected) - len(ran)
+
+
+async def _run_allocations(
+    runtime: AppRuntime, clock: datetime
+) -> tuple[list[dict[str, Any]], int]:
+    selected = await _active(runtime, ("daily", "weekly"))
+    period = period_key("weekly", clock)
+    ran: list[dict[str, Any]] = []
+    for venture_id, _cadence in selected:
+        report = await _allocation(runtime, venture_id, period)
+        if report is not None:
+            ran.append(report)
+    return ran, len(selected) - len(ran)
+
+
 async def _operating_loop(
     runtime: AppRuntime, venture_id: UUID, cadence: str, period: str
 ) -> dict[str, Any] | None:

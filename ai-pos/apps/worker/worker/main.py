@@ -56,7 +56,7 @@ async def loop(runtime: AppRuntime) -> None:
                 work_item_id = job.work_item_id if job is not None else None
         if work_item_id is None:
             now = time.monotonic()
-            if now - last_schedule >= 60:
+            if runtime.settings.runs_inline_scheduler and now - last_schedule >= 60:
                 last_schedule = now
                 try:
                     await run_due(runtime)

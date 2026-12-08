@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-from aipos.autonomy.scheduler import run_due
+from aipos.autonomy.scheduler import run_due, trigger_schedule
 from aipos.console import Console
 from aipos.errors import DomainError
 from aipos.portfolio import Portfolio
@@ -126,11 +126,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runtime = await AppRuntime.open()
     app.state.runtime = runtime
     app.state.portfolio = Portfolio(runtime)
-    task = asyncio.create_task(_schedule_loop(runtime))
+    # Render free instances sleep, so the $0 deploy sets AIPOS_SCHEDULER=external
+    # and GitHub Actions calls /schedule/daily and /schedule/weekly instead.
+    task: asyncio.Task[None] | None = None
+    if runtime.settings.runs_inline_scheduler:
+        task = asyncio.create_task(_schedule_loop(runtime))
     try:
         yield
     finally:
-        task.cancel()
+        if task is not None:
+            task.cancel()
         await runtime.aclose()
 
 
@@ -193,7 +198,18 @@ def console(request: Request) -> Console:
 
 @app.get("/health")
 async def health() -> dict[str, str]:
+    # Does not touch Postgres. A Render cold start can answer this before Neon wakes.
     return {"status": "ok"}
+
+
+@app.post("/schedule/daily")
+async def schedule_daily(request: Request) -> dict[str, Any]:
+    return await trigger_schedule(request.app.state.runtime, "daily")
+
+
+@app.post("/schedule/weekly")
+async def schedule_weekly(request: Request) -> dict[str, Any]:
+    return await trigger_schedule(request.app.state.runtime, "weekly")
 
 
 @app.get("/ready")

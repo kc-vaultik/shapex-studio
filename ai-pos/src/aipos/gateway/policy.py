@@ -280,23 +280,31 @@ class PolicyGateway:
         messages = list(args["messages"])
         if self.fake_model is not None:
             return self.fake_model.complete(agent=agent, messages=messages)
-        from aipos.agents.live_llm import LiveChatModel
+        from aipos.agents.live_llm import GEMINI_MODEL, LiveChatModel
 
-        provider = str(getattr(self.settings, "llm_provider", "anthropic") or "anthropic")
-        if provider == "openai":
-            key = str(getattr(self.settings, "openai_api_key", "") or "")
-            model = str(
-                getattr(self.settings, "llm_model", "") or args.get("model") or "gpt-4o-mini"
+        provider = str(getattr(self.settings, "llm_provider", "gemini") or "gemini")
+        base_url = str(getattr(self.settings, "llm_base_url", "") or "")
+        configured_model = str(getattr(self.settings, "llm_model", "") or "")
+        if provider == "gemini":
+            key = str(getattr(self.settings, "gemini_api_key", "") or "")
+            model = configured_model or GEMINI_MODEL
+        elif provider == "groq":
+            key = str(getattr(self.settings, "groq_api_key", "") or "")
+            model = configured_model or str(args.get("model") or "")
+        elif provider in {"openai", "openai_compatible"}:
+            key = str(
+                getattr(self.settings, "llm_api_key", "")
+                or getattr(self.settings, "openai_api_key", "")
+                or ""
             )
+            model = configured_model or str(args.get("model") or "gpt-4o-mini")
         else:
             provider = "anthropic"
             key = str(getattr(self.settings, "anthropic_api_key", "") or "")
-            model = str(
-                getattr(self.settings, "llm_model", "") or args.get("model") or "claude-haiku-4-5"
-            )
-        if not key:
+            model = configured_model or str(args.get("model") or "claude-haiku-4-5")
+        if not key or not model:
             raise DomainError("LLM_NOT_CONFIGURED", "no live model key is configured", status=503)
-        completion = await LiveChatModel(provider, key, model).acomplete(
+        completion = await LiveChatModel(provider, key, model, base_url=base_url).acomplete(
             agent=agent, messages=messages
         )
         if agent == "builder" and isinstance(completion.content, dict):

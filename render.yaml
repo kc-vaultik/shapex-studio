@@ -1,0 +1,39 @@
+# $0 API host. Render free web services sleep; GitHub Actions calls /schedule/*.
+# Blueprint root is this repository. Fly (ai-pos/fly.toml) and Railway
+# (ai-pos/railway.toml) stay available as paid alternatives.
+services:
+  - type: web
+    name: aipos-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ai-pos/Dockerfile
+    dockerContext: ai-pos
+    healthCheckPath: /health
+    envVars:
+      - key: AIPOS_ENV
+        value: prod
+      - key: AIPOS_FAKE_LLM
+        value: "0"
+      - key: AIPOS_SEED_DEMO
+        value: "0"
+      - key: AIPOS_REGISTRY_FILE
+        value: ventures.yaml
+      - key: AIPOS_RUN_INLINE
+        value: "1"
+      - key: AIPOS_SCHEDULER
+        value: external
+      - key: AIPOS_LLM_PROVIDER
+        value: gemini
+      - key: AIPOS_LLM_MODEL
+        value: gemini-3.8-flash
+      - key: AIPOS_LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: DATABASE_URL
+        sync: false
+      - key: AIPOS_DIRECT_URL
+        sync: false
+      - key: AIPOS_API_KEY
+        sync: false
+      - key: AIPOS_GEMINI_API_KEY
+        sync: false

@@ -1,3 +1,4 @@
+# Paid alternative. The $0 path is render.yaml at the repo root plus Neon and Vercel.
 # Fly.io process for the API. Set secrets with `fly secrets set`, not in this file.
 # Required secrets: DATABASE_URL, AIPOS_CHECKPOINT_URL, AIPOS_API_KEY (24+ chars, not a known weak value),
 # and AIPOS_ANTHROPIC_API_KEY or AIPOS_OPENAI_API_KEY.
