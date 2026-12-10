@@ -1,0 +1,13 @@
+{
+  "name": "Offer studio",
+  "venture_type": "consulting",
+  "bucket": "cashflow",
+  "thesis": "A productized consulting offer sold to operators who already feel the pain.",
+  "budgets": {"usd": "25", "cash_cents": 0, "operator_hours": "6", "tokens": 200000},
+  "kill_criterion": {
+    "threshold": "2 paid pilots",
+    "measurement": {"method": "count", "ledger_selector": "metrics.paid_pilots"},
+    "deadline": "2026-06-01T00:00:00+00:00",
+    "owner_role": "verifier"
+  }
+}

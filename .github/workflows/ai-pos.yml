@@ -1,0 +1,90 @@
+name: ai-pos
+
+on:
+  pull_request:
+    paths:
+      - "ai-pos/**"
+      - ".github/workflows/ai-pos.yml"
+  push:
+    paths:
+      - "ai-pos/**"
+      - ".github/workflows/ai-pos.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-pos
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aipos
+          POSTGRES_PASSWORD: aipos
+          POSTGRES_DB: aipos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aipos -d aipos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://aipos:aipos@localhost:5432/aipos_test
+      AIPOS_CHECKPOINT_URL: postgresql://aipos:aipos@localhost:5432/aipos_test
+      AIPOS_API_KEY: test-key
+      AIPOS_ENV: dev
+      AIPOS_FAKE_LLM: "1"
+      AIPOS_RUN_INLINE: "1"
+      AIPOS_TRACE_FILE: /tmp/aipos-test-traces.jsonl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: uv run ruff check src packages apps tests
+      - run: uv run ruff format --check src packages apps tests
+      - run: uv run mypy --strict packages/contracts
+      - run: uv run pytest
+
+  console:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aipos
+          POSTGRES_PASSWORD: aipos
+          POSTGRES_DB: aipos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aipos -d aipos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://aipos:aipos@localhost:5432/aipos
+      AIPOS_CHECKPOINT_URL: postgresql://aipos:aipos@localhost:5432/aipos
+      AIPOS_API_KEY: test-key
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ai-pos/apps/web/package-lock.json
+      - run: uv sync
+        working-directory: ai-pos
+      - run: npm ci
+        working-directory: ai-pos/apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: ai-pos/apps/web
+      - run: npx playwright test
+        working-directory: ai-pos/apps/web

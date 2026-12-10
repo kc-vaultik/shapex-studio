@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "venture_id": {
+      "format": "uuid",
+      "title": "Venture Id",
+      "type": "string"
+    },
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "hours": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Hours"
+    },
+    "usd": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Usd"
+    }
+  },
+  "required": [
+    "venture_id",
+    "action",
+    "hours",
+    "usd"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}

@@ -1,0 +1,45 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "work_item_id": {
+      "format": "uuid",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "venture_id": {
+      "format": "uuid",
+      "title": "Venture Id",
+      "type": "string"
+    },
+    "action_class": {
+      "minLength": 1,
+      "title": "Action Class",
+      "type": "string"
+    },
+    "args": {
+      "additionalProperties": true,
+      "title": "Args",
+      "type": "object"
+    },
+    "idempotency_key": {
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "work_item_id",
+    "venture_id",
+    "action_class",
+    "args",
+    "idempotency_key"
+  ],
+  "title": "ApprovalCard",
+  "type": "object"
+}

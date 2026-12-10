@@ -1,0 +1,45 @@
+# External clock for the $0 deploy. Render free web services sleep, so this
+# workflow wakes the API and runs the loops. Idempotent period keys make a
+# second trigger in the same day or week a no-op.
+name: ai-pos schedule
+
+on:
+  schedule:
+    - cron: "15 12 * * *"
+    - cron: "30 12 * * 1"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Which loop to run
+        required: true
+        type: choice
+        options:
+          - daily
+          - weekly
+
+jobs:
+  daily:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '15 12 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.kind == 'daily')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run each active venture's daily loop
+        env:
+          AIPOS_API_URL: ${{ secrets.AIPOS_API_URL }}
+          AIPOS_API_KEY: ${{ secrets.AIPOS_API_KEY }}
+        run: bash ai-pos/scripts/schedule_cron.sh daily
+
+  weekly:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 12 * * 1') ||
+      (github.event_name == 'workflow_dispatch' && inputs.kind == 'weekly')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the weekly allocation
+        env:
+          AIPOS_API_URL: ${{ secrets.AIPOS_API_URL }}
+          AIPOS_API_KEY: ${{ secrets.AIPOS_API_KEY }}
+        run: bash ai-pos/scripts/schedule_cron.sh weekly

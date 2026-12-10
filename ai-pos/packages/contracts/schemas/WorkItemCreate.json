@@ -1,0 +1,125 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "objective": {
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "estimated_usd": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Estimated Usd"
+    },
+    "estimated_tokens": {
+      "minimum": 0,
+      "title": "Estimated Tokens",
+      "type": "integer"
+    },
+    "estimated_hours": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Estimated Hours"
+    },
+    "needs_research": {
+      "default": false,
+      "title": "Needs Research",
+      "type": "boolean"
+    },
+    "proposed_action": {
+      "default": "none",
+      "title": "Proposed Action",
+      "type": "string"
+    },
+    "action_args": {
+      "additionalProperties": true,
+      "title": "Action Args",
+      "type": "object"
+    },
+    "public_acceptance_criteria": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Public Acceptance Criteria",
+      "type": "array"
+    },
+    "idempotency_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idempotency Key"
+    },
+    "force_invalid_handoff": {
+      "default": false,
+      "title": "Force Invalid Handoff",
+      "type": "boolean"
+    },
+    "hidden_rubric": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hidden Rubric"
+    },
+    "verifier_should_fail_times": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Verifier Should Fail Times",
+      "type": "integer"
+    },
+    "max_rev": {
+      "default": 2,
+      "minimum": 0,
+      "title": "Max Rev",
+      "type": "integer"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    }
+  },
+  "required": [
+    "objective",
+    "estimated_usd",
+    "estimated_tokens",
+    "public_acceptance_criteria"
+  ],
+  "title": "WorkItemCreate",
+  "type": "object"
+}

@@ -1,0 +1,162 @@
+{
+  "additionalProperties": false,
+  "description": "Computed in Python. An LLM may propose only inside `allowed_actions`.",
+  "properties": {
+    "venture_id": {
+      "format": "uuid",
+      "title": "Venture Id",
+      "type": "string"
+    },
+    "stage": {
+      "title": "Stage",
+      "type": "string"
+    },
+    "bucket": {
+      "title": "Bucket",
+      "type": "string"
+    },
+    "remaining_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Remaining Usd"
+    },
+    "reserved_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Reserved Usd"
+    },
+    "committed_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Committed Usd"
+    },
+    "remaining_cash_cents": {
+      "title": "Remaining Cash Cents",
+      "type": "integer"
+    },
+    "reserved_cash_cents": {
+      "title": "Reserved Cash Cents",
+      "type": "integer"
+    },
+    "remaining_operator_hours": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Remaining Operator Hours"
+    },
+    "reserved_operator_hours": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Reserved Operator Hours"
+    },
+    "remaining_tokens": {
+      "title": "Remaining Tokens",
+      "type": "integer"
+    },
+    "reserved_tokens": {
+      "title": "Reserved Tokens",
+      "type": "integer"
+    },
+    "remaining_token_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Remaining Token Usd"
+    },
+    "stage_cap_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Stage Cap Usd"
+    },
+    "bucket_cap_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Bucket Cap Usd"
+    },
+    "effective_remaining_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Effective Remaining Usd"
+    },
+    "allowed_actions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "venture_id",
+    "stage",
+    "bucket",
+    "remaining_usd",
+    "reserved_usd",
+    "committed_usd",
+    "remaining_cash_cents",
+    "reserved_cash_cents",
+    "remaining_operator_hours",
+    "reserved_operator_hours",
+    "remaining_tokens",
+    "reserved_tokens",
+    "remaining_token_usd",
+    "stage_cap_usd",
+    "bucket_cap_usd",
+    "effective_remaining_usd",
+    "allowed_actions"
+  ],
+  "title": "FeasibleSet",
+  "type": "object"
+}

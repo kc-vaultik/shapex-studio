@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "CostActuals": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "usd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Usd"
+        },
+        "operator_hours": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Operator Hours"
+        },
+        "cash_cents": {
+          "minimum": 0,
+          "title": "Cash Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "usd",
+        "operator_hours",
+        "cash_cents"
+      ],
+      "title": "CostActuals",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "work_item_id": {
+      "format": "uuid",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "artifact_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Artifact Ids",
+      "type": "array"
+    },
+    "claim_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Claim Ids",
+      "type": "array"
+    },
+    "cost_actuals": {
+      "$ref": "#/$defs/CostActuals"
+    },
+    "verifier_pass": {
+      "title": "Verifier Pass",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "acknowledged_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Acknowledged At"
+    }
+  },
+  "required": [
+    "work_item_id",
+    "idempotency_key",
+    "artifact_ids",
+    "claim_ids",
+    "cost_actuals",
+    "verifier_pass",
+    "schema_version",
+    "created_at"
+  ],
+  "title": "CompletionReceipt",
+  "type": "object"
+}

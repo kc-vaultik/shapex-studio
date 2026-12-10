@@ -1,0 +1,12 @@
+.venv/
+var/
+.next/
+playwright-report/
+test-results/
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.pyc
+.env
